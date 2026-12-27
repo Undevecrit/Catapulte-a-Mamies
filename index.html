@@ -25,20 +25,38 @@ aside button{margin:0;font-size:13px;padding:9px 4px}
 #rotate{display:none;position:fixed;inset:0;background:#3d2352;z-index:2;place-content:center;font:32px Chewy,cursive;padding:24px}
 @media (orientation:portrait){#game:not([hidden])~#rotate{display:grid}}
 [hidden]{display:none!important}
+#menu{padding:10px 14px}
+h1{margin:-14px 0 4px;text-shadow:0 4px 0 #7a3f8f}
+#hero{width:100%;aspect-ratio:600/220;border-radius:22px;background:linear-gradient(#6fc3f0,#d8f3ff)}
+#wallet{font:24px Chewy,cursive;color:#ffc93c}
+.card{background:#543170;border:2px solid #7a4f9c;border-radius:22px;padding:14px;margin-top:12px}
+h2{font:24px Chewy,cursive}
+.row,.seg{display:flex;gap:8px}
+.row>*{flex:1;min-width:0}
+.seg button{font-size:13px;padding:10px 0;background:#d9cbe6;box-shadow:none}
+.seg button[aria-pressed=true]{background:#ff7a59;color:#fff;box-shadow:0 4px 0 #a8432c}
+button{transition:transform .08s}
+button:active{transform:translateY(3px) scale(.97)}
+footer{opacity:.7;font-size:13px;padding:14px;grid-column:1/-1}
+@media (orientation:landscape){#menu{max-width:760px;display:grid;grid-template-columns:1fr 1fr;gap:0 14px;align-items:start}header{grid-column:1/-1;max-width:420px;width:100%;margin:auto}}
 </style>
 </head>
 <body>
 <section id="menu">
-  <h1>Catapulte à Mamies</h1>
-  <p>Casse la télé des maisons adverses 📺</p>
-  <button id="solo">🤖 Contre le robot</button>
-  <button id="create">👥 Créer en duo</button>
-  <button id="trio">👨‍👩‍👦 Créer en trio</button>
-  <input id="joinCode" maxlength="4" placeholder="CODE" aria-label="Code de la partie">
-  <button id="join">Rejoindre</button>
-  <p id="info" role="status" style="margin-top:14px"></p>
-  <div id="lobby" hidden><div id="code"></div><button id="share">Envoyer le lien</button></div>
-  <p style="margin:20px 0 8px;opacity:.7;font-size:13px">V0.7</p>
+  <header><p id="wallet"></p><canvas id="hero" width="600" height="220"></canvas><h1>Catapulte à Mamies</h1></header>
+  <div class="card">
+    <h2>Seul contre le robot</h2>
+    <div class="seg"><button data-d="0">Facile</button><button data-d="1">Normal</button><button data-d="2">Difficile</button><button data-d="3">Extrême</button></div>
+    <button id="solo">Jouer</button>
+  </div>
+  <div class="card">
+    <h2>Entre amis</h2>
+    <div class="row"><button id="create">👥 Duo</button><button id="trio">👨‍👩‍👦 Trio</button></div>
+    <div class="row"><input id="joinCode" maxlength="4" placeholder="CODE" aria-label="Code de la partie"><button id="join">Rejoindre</button></div>
+    <p id="info" role="status"></p>
+    <div id="lobby" hidden><div id="code"></div><button id="share">Envoyer le lien</button></div>
+  </div>
+  <footer>V0.8</footer>
 </section>
 <section id="game" hidden>
   <div id="stage"><canvas width="1000" height="600"></canvas></div>
@@ -54,12 +72,15 @@ aside button{margin:0;font-size:13px;padding:9px 4px}
     <button id="teeth">🦷 Dentier</button>
     <button id="again" hidden>Revanche</button>
     <button id="full">Plein écran</button>
+    <button id="quit">Quitter la partie</button>
   </aside>
 </section>
 <div id="rotate">📱🔄<br>Tourne ton téléphone en paysage</div>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
-const $=id=>document.getElementById(id), cv=document.querySelector('canvas'), c=cv.getContext('2d');
+const $=id=>document.getElementById(id), cv=document.querySelector('canvas'), ctx=cv.getContext('2d');
+let c=ctx,diff=1,coins=0;
+try{coins=+localStorage.getItem('mamies-pieces')||0}catch(e){}
 const PREFIX='catamamies-', G=.25;
 // r : rayon d'impact, d : dégâts
 const TYPES=[{e:'👜',r:62,d:1},{e:'🧶',r:38,d:1},{e:'🚀'},{e:'🐈'}];
@@ -86,9 +107,9 @@ const send=m=>conns.forEach(k=>k.send(m));
 const cx=p=>{const x=210+Math.floor(rnd('c')*90);return p==0?x:p==N-1?W-x:850};
 function obstacles(){
   const a=arena(),o=[],wall=h=>o.push({x:475,y:540-h,w:50,h,e:'🧱'});
-  const pigeon=()=>o.push({x:465+180*Math.sin(S.t/35),y:190,w:70,h:55,e:'🐦'});
-  if(a==1)wall(160+rnd('w')*130);
-  if(a==2)o.push({x:470,y:130+240*(.5+.5*Math.sin(S.t/40)),w:60,h:95,e:'👩‍⚕️'});
+  const pigeon=()=>[[160,1],[310,-1]].forEach(([y,d])=>o.push({x:465+d*200*Math.sin(S.t/22),y:y+35*Math.sin(S.t/9),w:80,h:60,e:'🐦'}));
+  if(a==1)wall(80+rnd('w')*50);
+  if(a==2)[[405,1],[535,-1]].forEach(([x,d])=>o.push({x,y:110+290*(.5+d*.5*Math.sin(S.t/23)),w:60,h:100,e:'👩‍⚕️'}));
   if(a==3)pigeon();
   if(a==4){wall(130);pigeon()}
   return N>2?o.flatMap(r=>[{...r,x:r.x-75},{...r,x:r.x+475}]):o;
@@ -100,7 +121,7 @@ function reset(start=0){
     const isTv=i==tv&&j==0, max=isTv?(arena()==4?4:3):rnd('br'+i+j)<LV[arena()][4]?(arena()>2?4:3):2;
     return{hp:max,max,tv:isTv};
   }));
-  S={tvHit:false,t:0,clock:720,think:90,h:[house(),house().reverse(),house()].slice(0,N),turn:start,n:0,balls:[],win:null,booms:[],teeth:2,used:-1,jam:0,bite:-1,last:-1,double:[false,false,false],bal:null,msg:''};
+  S={gain:0,tvHit:false,t:0,clock:720,think:90,h:[house(),house().reverse(),house()].slice(0,N),turn:start,n:0,balls:[],win:null,booms:[],teeth:2,used:-1,jam:0,bite:-1,last:-1,double:[false,false,false],bal:null,msg:''};
   queue=[];drag=null;$('again').hidden=true;$('again').disabled=false;ui();
 }
 const wind=()=>((code.charCodeAt(0)*7+code.charCodeAt(1)+round*3+S.n*S.n*5+S.n*3)%13)-6;
@@ -140,6 +161,7 @@ function boom(b){
 }
 // la télé perd au maximum un cœur par tour
 function hurt(k,d){
+  if(S.turn==me&&!S.h[me].some(col=>col.includes(k))&&k.hp>0&&!(k.tv&&S.tvHit))S.gain+=k.tv?15:2;
   if(!k.tv)k.hp-=d;else if(!S.tvHit){k.hp--;S.tvHit=true}
 }
 function collapse(){
@@ -206,7 +228,8 @@ function endTurn(){
   if(left<=1)S.win=left?alive.indexOf(true):S.turn;
   S.n++;S.clock=720;S.think=90;S.tvHit=false;
   do S.turn=(S.turn+1)%N;while(left>1&&!alive[S.turn]);
-  if(S.win!==null)score[S.win]++;
+  if(S.win!==null){score[S.win]++;if(S.win==me)S.gain+=50*(bot?[1,2,3,5][diff]:2)}
+  if(S.gain){coins+=S.gain;S.msg='+'+S.gain+' pièces 🪙';S.gain=0;try{localStorage.setItem('mamies-pieces',coins)}catch(e){}}
   else if(S.n%N==0)S.bal={x:W*.36+rnd('x'+S.n)*W*.28,y:110+rnd('y'+S.n)*200};
   $('again').textContent=round<4?'Niveau suivant':'Rejouer le boss';$('again').hidden=S.win===null;ui();
 }
@@ -214,7 +237,7 @@ function endTurn(){
 function robot(){
   const p=S.turn,m=(S.n*3+1)%4,T=S.t,has=h=>h.some(col=>col.some(k=>k.tv)),o=S.h.findIndex((h,i)=>i!=p&&has(h)),tv=S.h[o].findIndex(col=>col.some(k=>k.tv)),tx=HX()[o]+tv*40+20,dir=Math.sign(tx-cx(p));
   let best={q:1e9,vx:-9,vy:-9};
-  for(let a=0;a<300;a++){
+  for(let a=0;a<[60,200,500,1500][diff];a++){
     const vx0=dir*(3+Math.random()*(MAX()-4)),vy0=-(3+Math.random()*11);
     if(vx0*vx0+vy0*vy0>MAX()*MAX())continue;
     let x=cx(p),y=470,vx=vx0,vy=vy0,q=1e9;
@@ -227,7 +250,7 @@ function robot(){
     if(q<best.q)best={q,vx:vx0,vy:vy0};
   }
   S.t=T;
-  const err=()=>(Math.random()-.5)*(1.8-arena()*.3+(S.bite==S.n?2.5:0));
+  const err=()=>(Math.random()-.5)*([5,2.2,.8,.1][diff]+(S.bite==S.n?2.5:0));
   return{t:'shot',vx:best.vx+err(),vy:best.vy+err(),m,p,n:S.n,T};
 }
 const box=(x,y,w,h,f)=>{c.fillStyle=f;c.fillRect(x,y,w,h)};
@@ -325,7 +348,7 @@ function draw(){
   });
   write('Niveau '+(arena()+1)+' : '+LV[arena()][0],W/2,30,26);
   write(S.h.map((_,p)=>name(p)+' '+score[p]).join('  -  ')+(myTurn()?'   ⏱ '+Math.ceil(S.clock/60):''),W/2,64,22);
-  write(S.msg||EVENTS[event()],W/2,96,20);
+  write((S.msg||EVENTS[event()])+'   🪙 '+coins,W/2,96,20);
   if(S.jam)for(let i=0;i<5;i++)denture(500+Math.sin(S.jam/17+i*2)*430,290+Math.cos(S.jam/11+i*3)*190,40+i*8,8+Math.abs(Math.sin(S.jam/4))*18);
   if(drag&&myTurn()){
     line('#fff8',3,cx(me),470,cx(me)-(drag.x0-drag.x)*.4,470-(drag.y0-drag.y)*.4);
@@ -407,6 +430,25 @@ function start(host,n){
     $('info').textContent=e.type=='peer-unavailable'?'Aucune partie avec ce code.':'La connexion a échoué. Réessaie, ou change de réseau.';
   });
 }
+function home(){
+  $('wallet').textContent='🪙 '+coins+' pièces';
+  document.querySelectorAll('[data-d]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.d==diff));
+}
+document.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{diff=+b.dataset.d;home()});
+home();
+const hc=$('hero').getContext('2d');
+function hero(t){
+  if($('menu').hidden)return;
+  c=hc;c.clearRect(0,0,600,220);
+  poly('#79bd55',0,220,0,180,160,155,380,195,600,165,600,220);
+  line('#6b4226',9,62,190,80,145,98,190);
+  const u=(t/2200)%1;
+  granny(90+u*430,140-Math.sin(u*Math.PI)*100,0,t/150);
+  cat(520,165+Math.sin(t/300)*4);
+  c=ctx;requestAnimationFrame(hero);
+}
+requestAnimationFrame(hero);
+$('quit').onclick=()=>{if(confirm('Quitter la partie ?'))location.href=location.pathname};
 $('solo').onclick=()=>{bot=true;me=0;N=2;conns=[];code=newCode();begin()};
 $('create').onclick=()=>start(true,2);
 $('trio').onclick=()=>start(true,3);
