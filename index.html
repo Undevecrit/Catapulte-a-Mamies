@@ -15,11 +15,15 @@ button{background:#ffc93c;color:#3d2352;box-shadow:0 4px 0 #b8860b}
 button:disabled{opacity:.4}
 input{text-align:center;text-transform:uppercase;letter-spacing:8px}
 #code{font:64px Chewy,cursive;letter-spacing:10px}
-#game{max-width:800px;padding:0 4px}
-canvas{width:100%;max-height:68dvh;aspect-ratio:4/3;touch-action:none;border-radius:12px;display:block;margin:auto}
-#mamies{display:flex;gap:6px}
-#mamies button{font-size:14px;padding:10px 2px}
+#game{max-width:none;height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));display:flex;gap:6px;padding:4px max(6px,env(safe-area-inset-right)) 4px max(6px,env(safe-area-inset-left))}
+#stage{flex:1;min-width:0;display:flex;align-items:center;justify-content:center}
+canvas{max-width:100%;max-height:100%;aspect-ratio:5/3;touch-action:none;border-radius:12px}
+aside{width:170px;display:flex;flex-direction:column;justify-content:center;gap:6px;overflow-y:auto;font-size:13px}
+aside button{margin:0;font-size:13px;padding:9px 4px}
+#mamies{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 #mamies button[aria-pressed=false]{background:#d9cbe6;box-shadow:none}
+#rotate{display:none;position:fixed;inset:0;background:#3d2352;z-index:2;place-content:center;font:32px Chewy,cursive;padding:24px}
+@media (orientation:portrait){#game:not([hidden])~#rotate{display:grid}}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -34,28 +38,34 @@ canvas{width:100%;max-height:68dvh;aspect-ratio:4/3;touch-action:none;border-rad
   <div id="lobby" hidden><div id="code"></div><button id="share">Envoyer le lien</button></div>
 </section>
 <section id="game" hidden>
-  <p id="status" role="status" style="padding:8px"></p>
-  <canvas width="800" height="600"></canvas>
-  <div id="mamies">
-    <button data-m="0">👜 Sac à main</button>
-    <button data-m="1">🧶 Tricoteuse</button>
-    <button data-m="2">🚀 Turbo</button>
-  </div>
-  <p id="desc" style="padding:10px 8px 0"></p>
-  <button id="again" hidden>Revanche</button>
+  <div id="stage"><canvas width="1000" height="600"></canvas></div>
+  <aside>
+    <p id="status" role="status"></p>
+    <div id="mamies">
+      <button data-m="0">👜 Sac</button>
+      <button data-m="1">🧶 Tricot</button>
+      <button data-m="2">🚀 Turbo</button>
+      <button data-m="3">🐈 Chat</button>
+    </div>
+    <p id="desc"></p>
+    <button id="teeth">🦷 Dentier</button>
+    <button id="again" hidden>Revanche</button>
+    <button id="full">Plein écran</button>
+  </aside>
 </section>
+<div id="rotate">📱🔄<br>Tourne ton téléphone en paysage</div>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
 const $=id=>document.getElementById(id), cv=document.querySelector('canvas'), c=cv.getContext('2d');
 const PREFIX='catamamies-', G=.25;
 // r : rayon d'impact, d : dégâts
-const TYPES=[{e:'👜',r:62,d:1},{e:'🧶',r:38,d:1},{e:'🚀'}];
-const DESC=['👜 Grosse explosion qui abîme tout autour','🧶 Se divise en trois pelotes en haut de sa course','🚀 Fonce à travers la maison et pulvérise 3 blocs, sans subir le vent'];
+const TYPES=[{e:'👜',r:62,d:1},{e:'🧶',r:38,d:1},{e:'🚀'},{e:'🐈'}];
+const DESC=['👜 Grosse explosion qui abîme tout autour','🧶 Se divise en trois pelotes en haut de sa course','🚀 Fonce à travers la maison et pulvérise 3 blocs, sans subir le vent','🐈 Le chat griffe et enlève les 2 blocs les plus proches'];
 let peer,conn,me=0,code='',S,drag=null,choice=0,queue=[];
 
 function reset(){
   const house=()=>[0,1,2].map(i=>[0,1,2,3].map(j=>({hp:2,tv:i==1&&j==0})));
-  S={h:[house(),house()],turn:0,n:0,balls:[],win:null,booms:[]};
+  S={h:[house(),house()],turn:0,n:0,balls:[],win:null,booms:[],teeth:2,used:-1,jam:0,bite:-1};
   queue=[];drag=null;$('again').hidden=true;$('again').disabled=false;ui();
 }
 const wind=()=>((code.charCodeAt(0)*7+code.charCodeAt(1)+S.n*S.n*5+S.n*3)%9)-4;
@@ -65,15 +75,27 @@ function ui(){
    :(S.turn==me?'À toi : glisse en arrière puis lâche':'L’adversaire vise…')+' | Vent '+(wind()<0?'⬅️ ':'➡️ ')+Math.abs(wind());
   document.querySelectorAll('[data-m]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m==choice));
   $('desc').textContent=DESC[choice];
+  $('teeth').textContent='🦷 Dentier ('+S.teeth+')';
+  $('teeth').disabled=S.win!==null||S.turn==me||!!S.balls.length||!S.teeth||S.used==S.n;
 }
 function fire(s){
-  S.balls=[{x:s.p?590:210,y:470,vx:s.vx,vy:s.vy,m:s.m,w:wind()*.006,split:false,pierce:3,seen:[]}];
+  S.balls=[{x:s.p?790:210,y:470,vx:s.vx,vy:s.vy,m:s.m,w:wind()*.006,split:false,pierce:3,seen:[]}];
 }
 function boom(b){
   const t=TYPES[b.m];
+  if(b.m==3){
+    const near=[];
+    S.h.forEach((h,p)=>h.forEach((col,i)=>col.forEach((k,j)=>{
+      const dx=(p?860:20)+i*40+20-b.x, dy=540-j*40-20-b.y, q=dx*dx+dy*dy;
+      if(q<6400)near.push({k,q});
+    })));
+    near.sort((u,v)=>u.q-v.q).slice(0,2).forEach(o=>o.k.hp-=o.k.tv?1:2);
+    S.booms.push({x:b.x,y:b.y,r:36,a:1});
+    collapse();return;
+  }
   S.booms.push({x:b.x,y:b.y,r:t.r,a:1});
   S.h.forEach((h,p)=>h.forEach((col,i)=>col.forEach((k,j)=>{
-    const dx=(p?660:20)+i*40+20-b.x, dy=540-j*40-20-b.y;
+    const dx=(p?860:20)+i*40+20-b.x, dy=540-j*40-20-b.y;
     if(dx*dx+dy*dy<t.r*t.r)k.hp-=t.d;
   })));
   collapse();
@@ -84,14 +106,16 @@ function collapse(){
 // la mamie turbo traverse les blocs ; la télé ne perd qu'un point par passage
 function drill(b){
   S.h.forEach((h,p)=>h.forEach((col,i)=>{
-    const x=(p?660:20)+i*40, j=Math.floor((540-b.y)/40), k=col[j];
+    const x=(p?860:20)+i*40, j=Math.floor((540-b.y)/40), k=col[j];
     if(!k||k.hp<=0||b.x<=x||b.x>=x+40||b.seen.includes(k)||!b.pierce)return;
     b.seen.push(k);b.pierce--;k.hp-=k.tv?1:2;
     S.booms.push({x:b.x,y:b.y,r:26,a:1});
   }));
 }
 function step(){
-  if(!S.balls.length){if(queue.length&&queue[0].n==S.n)fire(queue.shift());return}
+  if(S.jam)S.jam--;
+  if(S.bite==S.n&&myTurn()){S.jam=360;S.bite=-1}
+  if(!S.balls.length){if(queue.length&&queue[0].n==S.n){fire(queue.shift());ui()}return}
   const next=[];
   for(const b of S.balls){
     b.vx+=b.m==2?0:b.w; b.vy+=G; b.x+=b.vx; b.y+=b.vy;
@@ -100,15 +124,15 @@ function step(){
     }
     if(b.m==2){
       drill(b);
-      if(b.pierce&&b.y<540&&b.x>-60&&b.x<860)next.push(b);
+      if(b.pierce&&b.y<540&&b.x>-60&&b.x<1060)next.push(b);
       continue;
     }
     const hit=S.h.some((h,p)=>h.some((col,i)=>{
-      const x=(p?660:20)+i*40;
+      const x=(p?860:20)+i*40;
       return b.x>x&&b.x<x+40&&b.y>540-col.length*40&&b.y<540;
     }));
     if(hit||b.y>=540)boom(b);
-    else if(b.x>-60&&b.x<860)next.push(b);
+    else if(b.x>-60&&b.x<1060)next.push(b);
   }
   S.balls=next;
   if(!next.length){
@@ -122,23 +146,26 @@ function step(){
 }
 function emoji(e,x,y,s){c.font=s+'px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(e,x,y)}
 function draw(){
-  c.fillStyle='#8fd8d2';c.fillRect(0,0,800,600);
-  c.fillStyle='#5a9e4b';c.fillRect(0,540,800,60);
+  c.fillStyle='#8fd8d2';c.fillRect(0,0,1000,600);
+  c.fillStyle='#5a9e4b';c.fillRect(0,540,1000,60);
   S.h.forEach((h,p)=>h.forEach((col,i)=>col.forEach((k,j)=>{
-    const x=(p?660:20)+i*40,y=500-j*40;
+    const x=(p?860:20)+i*40,y=500-j*40;
     c.fillStyle=p?'#d95d76':'#7b57b5';c.fillRect(x+1,y+1,38,38);
     emoji(k.tv?'📺':'🪟',x+20,y+21,24);
     if(k.hp<2)emoji('💥',x+30,y+10,16);
   })));
-  [210,590].forEach((x,p)=>{
+  [210,790].forEach((x,p)=>{
     c.fillStyle='#6b4226';c.fillRect(x-5,490,10,50);
     emoji('👵',x,472,36);emoji(p==me?'Toi':'',x,565,22);
   });
-  S.balls.forEach(b=>{if(b.m==2)emoji('🔥',b.x-b.vx*3,b.y-b.vy*3,26);emoji(b.split?'🧶':'👵',b.x,b.y,34);if(b.m!=1)emoji(TYPES[b.m].e,b.x,b.y+24,22)});
+  S.balls.forEach(b=>{if(b.m==2)emoji('🔥',b.x-b.vx*3,b.y-b.vy*3,26);emoji(b.split?'🧶':b.m==3?'🐈':'👵',b.x,b.y,34);if(b.m!=1&&b.m!=3)emoji(TYPES[b.m].e,b.x,b.y+24,22)});
   S.booms=S.booms.filter(o=>o.a>0);
   S.booms.forEach(o=>{c.globalAlpha=o.a;emoji('💥',o.x,o.y,o.r*1.6);c.globalAlpha=1;o.a-=.04});
-  if(drag&&myTurn()){
-    const v=aim();let x=me?590:210,y=470,vy=v.vy,vx=v.vx;
+  if(S.jam){
+    for(let i=0;i<7;i++)emoji('🦷',500+Math.sin(S.jam/17+i*2)*430,260+Math.cos(S.jam/11+i*3)*200,70+i*8);
+  }
+  if(drag&&myTurn()&&!S.jam){
+    const v=aim();let x=me?790:210,y=470,vy=v.vy,vx=v.vx;
     c.fillStyle='#3d2352';
     for(let i=1;i<=18;i++){vy+=G;x+=vx;y+=vy;if(i%3==0){c.beginPath();c.arc(x,y,4,0,7);c.fill()}}
   }
@@ -146,9 +173,10 @@ function draw(){
 function aim(){
   let vx=(drag.x0-drag.x)*.08,vy=(drag.y0-drag.y)*.08;
   const l=Math.sqrt(vx*vx+vy*vy);if(l>15){vx*=15/l;vy*=15/l}
+  if(S.jam){vx+=Math.sin(S.jam/5)*1.5;vy+=Math.cos(S.jam/7)*1.5}
   return{vx,vy};
 }
-const pos=e=>{const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)*800/r.width,y:(e.clientY-r.top)*600/r.height}};
+const pos=e=>{const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)*1000/r.width,y:(e.clientY-r.top)*600/r.height}};
 cv.onpointerdown=e=>{if(!myTurn())return;cv.setPointerCapture(e.pointerId);const p=pos(e);drag={x0:p.x,y0:p.y,...p}};
 cv.onpointermove=e=>{if(drag)Object.assign(drag,pos(e))};
 cv.onpointerup=()=>{
@@ -156,11 +184,17 @@ cv.onpointerup=()=>{
   const v=aim();drag=null;
   if(Math.abs(v.vx)+Math.abs(v.vy)<3)return;
   const s={t:'shot',vx:v.vx,vy:v.vy,m:choice,p:me,n:S.n};
-  conn.send(s);fire(s);
+  conn.send(s);fire(s);S.jam=0;
 };
 cv.onpointercancel=()=>drag=null;
 document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{choice=+b.dataset.m;ui()});
 
+$('teeth').onclick=()=>{S.teeth--;S.used=S.n;conn.send({t:'teeth',n:S.n});ui()};
+$('full').onclick=()=>{
+  const d=document.documentElement;
+  if(d.requestFullscreen)d.requestFullscreen().then(()=>screen.orientation.lock('landscape')).catch(()=>{});
+};
+if(!document.documentElement.requestFullscreen)$('full').hidden=true;
 let loop=false,last=0,acc=0;
 function frame(t){
   acc+=Math.min(t-last,100);last=t;
@@ -177,7 +211,7 @@ function wire(k){
     $('menu').hidden=true;$('game').hidden=false;reset();
     if(!loop){loop=true;requestAnimationFrame(frame)}
   });
-  conn.on('data',m=>{if(m.t=='shot')queue.push(m);if(m.t=='again')rematch(1-me)});
+  conn.on('data',m=>{if(m.t=='shot')queue.push(m);if(m.t=='teeth')S.bite=m.n;if(m.t=='again')rematch(1-me)});
   conn.on('close',()=>{$('status').textContent='Adversaire déconnecté. Rechargez la page pour rejouer.';S.win=-1});
 }
 function start(host){
