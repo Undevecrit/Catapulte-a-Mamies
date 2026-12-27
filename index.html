@@ -16,8 +16,8 @@ button:disabled{opacity:.4}
 input{text-align:center;text-transform:uppercase;letter-spacing:8px}
 #code{font:64px Chewy,cursive;letter-spacing:10px}
 #game{max-width:none;height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));display:flex;gap:6px;padding:4px max(6px,env(safe-area-inset-right)) 4px max(6px,env(safe-area-inset-left))}
-#stage{flex:1;min-width:0;display:flex;align-items:center;justify-content:center}
-canvas{max-width:100%;max-height:100%;aspect-ratio:5/3;touch-action:none;border-radius:12px}
+#stage{flex:1;min-width:0;min-height:0;align-self:stretch;position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center}
+#stage canvas{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);touch-action:none;border-radius:12px}
 aside{width:170px;display:flex;flex-direction:column;justify-content:center;gap:6px;overflow-y:auto;font-size:13px}
 aside button{margin:0;font-size:13px;padding:9px 4px}
 #mamies{display:grid;grid-template-columns:1fr 1fr;gap:6px}
@@ -56,7 +56,7 @@ footer{opacity:.7;font-size:13px;padding:14px;grid-column:1/-1}
     <p id="info" role="status"></p>
     <div id="lobby" hidden><div id="code"></div><button id="share">Envoyer le lien</button></div>
   </div>
-  <footer>V0.8</footer>
+  <footer>V0.8.1</footer>
 </section>
 <section id="game" hidden>
   <div id="stage"><canvas width="1000" height="600"></canvas></div>
@@ -78,7 +78,7 @@ footer{opacity:.7;font-size:13px;padding:14px;grid-column:1/-1}
 <div id="rotate">📱🔄<br>Tourne ton téléphone en paysage</div>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
-const $=id=>document.getElementById(id), cv=document.querySelector('canvas'), ctx=cv.getContext('2d');
+const $=id=>document.getElementById(id), cv=document.querySelector('#stage canvas'), ctx=cv.getContext('2d');
 let c=ctx,diff=1,coins=0;
 try{coins=+localStorage.getItem('mamies-pieces')||0}catch(e){}
 const PREFIX='catamamies-', G=.25;
@@ -382,16 +382,23 @@ $('full').onclick=()=>{
 };
 if(!document.documentElement.requestFullscreen)$('full').hidden=true;
 let loop=false,last=0,acc=0;
+function fit(){
+  const st=$('stage'),w=Math.floor(Math.min(st.clientWidth,st.clientHeight*W/600));
+  if(w>0&&cv.style.width!=w+'px'){cv.style.width=w+'px';cv.style.height=Math.floor(w*600/W)+'px'}
+}
 function frame(t){
+  requestAnimationFrame(frame);
+  try{fit();
   acc+=Math.min(t-last,100);last=t;
   while(acc>=16.6){step();acc-=16.6}
-  draw();requestAnimationFrame(frame);
+  draw();
+  }catch(e){$('status').textContent='Erreur : '+e.message}
 }
 let want=new Set();
 function rematch(p){want.add(p);if(want.size>=(bot?1:N)){want.clear();round++;reset((S.win+1)%N)}}
 $('again').onclick=()=>{$('again').disabled=true;send({t:'again',p:me});rematch(me)};
 function begin(){
-  W=N>2?1400:1000;cv.width=W;cv.style.aspectRatio=W+'/600';
+  W=N>2?1400:1000;cv.width=W;cv.style.width='';
   $('menu').hidden=true;$('game').hidden=false;round=0;score=[0,0,0];reset();
   if(!loop){loop=true;requestAnimationFrame(t=>{last=t;frame(t)})}
 }
@@ -456,7 +463,8 @@ $('join').onclick=()=>start(false,2);
 $('share').onclick=()=>{
   const url=location.origin+location.pathname+'?code='+code;
   if(navigator.share)navigator.share({title:'Catapulte à Mamies',url}).catch(()=>{});
-  else navigator.clipboard.writeText(url).then(()=>$('share').textContent='Lien copié');
+  else if(navigator.clipboard)navigator.clipboard.writeText(url).then(()=>$('share').textContent='Lien copié');
+  else $('info').textContent=url;
 };
 $('joinCode').value=new URLSearchParams(location.search).get('code')||'';
 </script>
