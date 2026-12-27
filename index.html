@@ -30,12 +30,15 @@ aside button{margin:0;font-size:13px;padding:9px 4px}
 <body>
 <section id="menu">
   <h1>Catapulte à Mamies</h1>
-  <p>Démolis la maison de retraite adverse et casse sa télé 📺</p>
-  <button id="create">Créer une partie</button>
+  <p>Casse la télé des maisons adverses 📺</p>
+  <button id="solo">🤖 Contre le robot</button>
+  <button id="create">👥 Créer en duo</button>
+  <button id="trio">👨‍👩‍👦 Créer en trio</button>
   <input id="joinCode" maxlength="4" placeholder="CODE" aria-label="Code de la partie">
   <button id="join">Rejoindre</button>
   <p id="info" role="status" style="margin-top:14px"></p>
   <div id="lobby" hidden><div id="code"></div><button id="share">Envoyer le lien</button></div>
+  <p style="margin:20px 0 8px;opacity:.7;font-size:13px">V0.7</p>
 </section>
 <section id="game" hidden>
   <div id="stage"><canvas width="1000" height="600"></canvas></div>
@@ -61,9 +64,9 @@ const PREFIX='catamamies-', G=.25;
 // r : rayon d'impact, d : dégâts
 const TYPES=[{e:'👜',r:62,d:1},{e:'🧶',r:38,d:1},{e:'🚀'},{e:'🐈'}];
 const DESC=['👜 Grosse explosion qui abîme tout autour','🧶 Se divise en trois pelotes en haut de sa course','🚀 Fonce à travers la maison et pulvérise 3 blocs, sans subir le vent','🐈 Le chat griffe et enlève les 2 blocs les plus proches'];
-let peer,conn,me=0,code='',S,drag=null,choice=0,queue=[];
+let N=2,W=1000,bot=false,conns=[],peer,me=0,code='',S,drag=null,choice=0,queue=[];
 
-let round=0,score=[0,0];
+let round=0,score=[0,0,0];
 // hasard identique sur les deux téléphones : dépend du code, de la manche et de k
 function rnd(k){
   let h=2166136261;
@@ -77,7 +80,10 @@ const grav=()=>event()==1?G*.6:G;
 // nom, ciel haut, ciel bas, points de visée, part de blocs durs
 const LV=[['Le jardin','#6fc3f0','#d8f3ff',9,.1],['Le mur du voisin','#f79d65','#ffe3b0',7,.3],['L’infirmière volante','#7fb8b0','#e4f5e1',5,.35],['Le pigeon fou','#8a7fc4','#f2c4d8',3,.5],['La nuit des mamies','#0e1033','#3d3a78',0,.6]];
 const arena=()=>Math.min(round,4);
-const cx=p=>{const x=210+Math.floor(rnd('c')*90);return p?1000-x:x};
+const HX=()=>N>2?[20,640,1260]:[20,860];
+const name=p=>p==me?'Toi':bot?'Robot':'Joueur '+(p+1);
+const send=m=>conns.forEach(k=>k.send(m));
+const cx=p=>{const x=210+Math.floor(rnd('c')*90);return p==0?x:p==N-1?W-x:850};
 function obstacles(){
   const a=arena(),o=[],wall=h=>o.push({x:475,y:540-h,w:50,h,e:'🧱'});
   const pigeon=()=>o.push({x:465+180*Math.sin(S.t/35),y:190,w:70,h:55,e:'🐦'});
@@ -85,7 +91,7 @@ function obstacles(){
   if(a==2)o.push({x:470,y:130+240*(.5+.5*Math.sin(S.t/40)),w:60,h:95,e:'👩‍⚕️'});
   if(a==3)pigeon();
   if(a==4){wall(130);pigeon()}
-  return o;
+  return N>2?o.flatMap(r=>[{...r,x:r.x-75},{...r,x:r.x+475}]):o;
 }
 function reset(start=0){
   const tv=Math.floor(rnd('tv')*3);
@@ -94,23 +100,22 @@ function reset(start=0){
     const isTv=i==tv&&j==0, max=isTv?(arena()==4?4:3):rnd('br'+i+j)<LV[arena()][4]?(arena()>2?4:3):2;
     return{hp:max,max,tv:isTv};
   }));
-  S={tvHit:false,t:0,clock:720,h:[house(),house().reverse()],turn:start,n:0,balls:[],win:null,booms:[],teeth:2,used:-1,jam:0,bite:-1,last:-1,double:[false,false],bal:null,msg:''};
+  S={tvHit:false,t:0,clock:720,think:90,h:[house(),house().reverse(),house()].slice(0,N),turn:start,n:0,balls:[],win:null,booms:[],teeth:2,used:-1,jam:0,bite:-1,last:-1,double:[false,false,false],bal:null,msg:''};
   queue=[];drag=null;$('again').hidden=true;$('again').disabled=false;ui();
 }
 const wind=()=>((code.charCodeAt(0)*7+code.charCodeAt(1)+round*3+S.n*S.n*5+S.n*3)%13)-6;
 const myTurn=()=>S.win===null&&S.turn==me&&!S.balls.length;
 function ui(){
-  $('status').textContent=S.win!==null?(S.win==me?'Victoire ! Leur télé est en miettes 🎉':'Défaite… adieu ton feuilleton 😭')
-   :(S.turn==me?'À toi : glisse en arrière puis lâche':'L’adversaire vise…')+' | Vent '+(wind()<0?'⬅️ ':'➡️ ')+Math.abs(wind());
-  document.querySelectorAll('[data-m]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m==choice));
-  document.querySelectorAll('[data-m]').forEach(b=>b.disabled=b.dataset.m==S.last);
+  $('status').textContent=(S.win!==null?(S.win==me?'Victoire ! 🎉':name(S.win)+' gagne 😭')
+   :S.turn==me?'À toi : glisse puis lâche':name(S.turn)+' vise…')+' | Vent '+(wind()<0?'⬅️ ':'➡️ ')+Math.abs(wind());
+  document.querySelectorAll('[data-m]').forEach(b=>{b.setAttribute('aria-pressed',b.dataset.m==choice);b.disabled=b.dataset.m==S.last});
   $('desc').textContent=DESC[choice];
   $('teeth').textContent='🦷 Dentier ('+S.teeth+')';
   $('teeth').disabled=S.win!==null||S.turn==me||!!S.balls.length||!S.teeth||S.used==S.n;
 }
 function fire(s){
   S.t=s.T;
-  S.balls=[{x:cx(s.p),y:470,vx:s.vx,vy:s.vy,m:s.m,w:wind()*.006*(event()==2?3:1),g:grav(),big:event()==3?1.5:1,bounce:event()==4,split:false,pierce:3,seen:[]}];
+  S.balls=[{own:s.p,x:cx(s.p),y:470,vx:s.vx,vy:s.vy,m:s.m,w:wind()*.006*(event()==2?3:1),g:grav(),big:event()==3?1.5:1,bounce:event()==4,split:false,pierce:3,seen:[]}];
   if(S.double[s.p]){S.double[s.p]=false;const b=S.balls[0];S.balls.push({...b,vx:b.vx*.9,seen:[]})}
   S.msg='';
 }
@@ -119,7 +124,7 @@ function boom(b){
   if(b.m==3){
     const near=[];
     S.h.forEach((h,p)=>h.forEach((col,i)=>col.forEach((k,j)=>{
-      const dx=(p?860:20)+i*40+20-b.x, dy=540-j*40-20-b.y, q=dx*dx+dy*dy;
+      const dx=HX()[p]+i*40+20-b.x, dy=540-j*40-20-b.y, q=dx*dx+dy*dy;
       if(q<6400*b.big*b.big)near.push({k,q});
     })));
     near.sort((u,v)=>u.q-v.q).slice(0,2).forEach(o=>hurt(o.k,2));
@@ -128,7 +133,7 @@ function boom(b){
   }
   S.booms.push({x:b.x,y:b.y,r:t.r,a:1});
   S.h.forEach((h,p)=>h.forEach((col,i)=>col.forEach((k,j)=>{
-    const dx=(p?860:20)+i*40+20-b.x, dy=540-j*40-20-b.y;
+    const dx=HX()[p]+i*40+20-b.x, dy=540-j*40-20-b.y;
     if(dx*dx+dy*dy<t.r*t.r)hurt(k,t.d);
   })));
   collapse();
@@ -143,7 +148,8 @@ function collapse(){
 // la mamie turbo traverse les blocs ; la télé ne perd qu'un point par passage
 function drill(b){
   S.h.forEach((h,p)=>h.forEach((col,i)=>{
-    const x=(p?860:20)+i*40, j=Math.floor((540-b.y)/40), k=col[j];
+    if(N>2&&p==b.own)return;
+    const x=HX()[p]+i*40, j=Math.floor((540-b.y)/40), k=col[j];
     if(!k||k.hp<=0||b.x<=x||b.x>=x+40||b.seen.includes(k)||!b.pierce)return;
     b.seen.push(k);b.pierce--;hurt(k,2);
     S.booms.push({x:b.x,y:b.y,r:26,a:1});
@@ -159,9 +165,10 @@ function bonus(){
 function step(){
   S.t++;
   if(myTurn()&&matchMedia('(orientation:landscape)').matches&&--S.clock<=0){
-    drag=null;conn.send({t:'shot',skip:true,n:S.n});S.msg='Trop lent, tour perdu ⏰';endTurn();
+    drag=null;send({t:'shot',skip:true,n:S.n});S.msg='Trop lent, tour perdu ⏰';endTurn();
   }
   if(S.jam)S.jam--;
+  if(bot&&S.turn!=me&&S.win===null&&!S.balls.length&&!queue.length&&--S.think<=0)queue.push(robot());
   if(S.bite==S.n&&myTurn()){S.jam=360;S.bite=-1}
   if(!S.balls.length){if(queue.length&&queue[0].n==S.n){const q=queue.shift();if(q.skip){S.msg='L’adversaire a trop traîné ⏰';endTurn()}else{fire(q);ui()}}return}
   const next=[];
@@ -178,29 +185,50 @@ function step(){
     }
     if(b.m==2){
       drill(b);
-      if(b.pierce&&b.y<540&&b.x>-60&&b.x<1060)next.push(b);
+      if(b.pierce&&b.y<540&&b.x>-60&&b.x<W+60)next.push(b);
       continue;
     }
     if(b.bounce&&b.y>=540){b.bounce=false;b.y=539;b.vy*=-.7;next.push(b);continue}
     const hit=S.h.some((h,p)=>h.some((col,i)=>{
-      const x=(p?860:20)+i*40;
+      if(N>2&&p==b.own)return false;
+      const x=HX()[p]+i*40;
       return b.x>x&&b.x<x+40&&b.y>540-col.length*40&&b.y<540;
     }));
     if(hit||b.y>=540)boom(b);
-    else if(b.x>-60&&b.x<1060)next.push(b);
+    else if(b.x>-60&&b.x<W+60)next.push(b);
   }
   S.balls=next;
   if(!next.length)endTurn();
 }
 function endTurn(){
   collapse();
-  // télé détruite = plus aucune télé dans la maison
-  const dead=S.h.map(h=>!h.some(col=>col.some(k=>k.tv)));
-  if(dead[0]||dead[1])S.win=dead[1-S.turn]?S.turn:1-S.turn;
-  S.n++;S.turn=1-S.turn;S.clock=720;S.tvHit=false;
+  const alive=S.h.map(h=>h.some(col=>col.some(k=>k.tv))), left=alive.filter(Boolean).length;
+  if(left<=1)S.win=left?alive.indexOf(true):S.turn;
+  S.n++;S.clock=720;S.think=90;S.tvHit=false;
+  do S.turn=(S.turn+1)%N;while(left>1&&!alive[S.turn]);
   if(S.win!==null)score[S.win]++;
-  else if(S.n%2==0)S.bal={x:360+rnd('x'+S.n)*280,y:110+rnd('y'+S.n)*200};
+  else if(S.n%N==0)S.bal={x:W*.36+rnd('x'+S.n)*W*.28,y:110+rnd('y'+S.n)*200};
   $('again').textContent=round<4?'Niveau suivant':'Rejouer le boss';$('again').hidden=S.win===null;ui();
+}
+// le robot essaie des tirs au hasard, garde le meilleur puis tremble un peu
+function robot(){
+  const p=S.turn,m=(S.n*3+1)%4,T=S.t,has=h=>h.some(col=>col.some(k=>k.tv)),o=S.h.findIndex((h,i)=>i!=p&&has(h)),tv=S.h[o].findIndex(col=>col.some(k=>k.tv)),tx=HX()[o]+tv*40+20,dir=Math.sign(tx-cx(p));
+  let best={q:1e9,vx:-9,vy:-9};
+  for(let a=0;a<300;a++){
+    const vx0=dir*(3+Math.random()*(MAX()-4)),vy0=-(3+Math.random()*11);
+    if(vx0*vx0+vy0*vy0>MAX()*MAX())continue;
+    let x=cx(p),y=470,vx=vx0,vy=vy0,q=1e9;
+    for(let i=1;i<300;i++){
+      S.t=T+i;if(m!=2)vx+=wind()*.006*(event()==2?3:1);vy+=grav();x+=vx;y+=vy;
+      if(obstacles().some(r=>x>r.x&&x<r.x+r.w&&y>r.y&&y<r.y+r.h))break;
+      const hit=S.h.some((h,o)=>!(N>2&&o==p)&&h.some((col,j)=>x>HX()[o]+j*40&&x<HX()[o]+j*40+40&&y>540-col.length*40&&y<540));
+      if(hit||y>=540){q=Math.abs(x-tx)+Math.abs(y-520)*.3;break}
+    }
+    if(q<best.q)best={q,vx:vx0,vy:vy0};
+  }
+  S.t=T;
+  const err=()=>(Math.random()-.5)*(1.8-arena()*.3+(S.bite==S.n?2.5:0));
+  return{t:'shot',vx:best.vx+err(),vy:best.vy+err(),m,p,n:S.n,T};
 }
 const box=(x,y,w,h,f)=>{c.fillStyle=f;c.fillRect(x,y,w,h)};
 const disc=(x,y,r,f)=>{c.fillStyle=f;c.beginPath();c.arc(x,y,r,0,7);c.fill()};
@@ -215,7 +243,7 @@ function scenery(){
   for(let x=8;x<1000;x+=23)line('#79bd55',2,x,570+x%19,x+4,560+x%19);
 }
 function block(k,x,y,p){
-  box(x,y,40,40,k.max==4?'#8d929c':k.max==3?'#b5533c':p?'#e8a0a8':'#b9a4dc');
+  box(x,y,40,40,k.max==4?'#8d929c':k.max==3?'#b5533c':['#b9a4dc','#e8a0a8','#9fcf8a'][p]);
   if(k.max==3)for(let r=0;r<4;r++){line('#e9c9b0',1.5,x,y+r*10,x+40,y+r*10);line('#e9c9b0',1.5,x+(r%2?12:28),y+r*10,x+(r%2?12:28),y+r*10+10)}
   if(k.max==4)line('#5d616b',2,x,y+19,x+18,y+22,x+22,y,x+18,y+22,x+25,y+40,x+22,y+30,x+40,y+25);
   if(k.tv){
@@ -262,18 +290,18 @@ function write(t,x,y,size=24){
   c.font='800 '+size+'px Nunito,sans-serif';c.textAlign='center';c.lineWidth=4;c.strokeStyle='#2a1a3a';c.strokeText(t,x,y);c.fillStyle='#fff6dc';c.fillText(t,x,y);
 }
 function draw(){
-  scenery();
+  c.save();c.scale(W/1000,1);scenery();c.restore();
   S.h.forEach((h,p)=>{
     h.forEach((col,i)=>{
-      const x=(p?860:20)+i*40;
+      const x=HX()[p]+i*40;
       col.forEach((k,j)=>block(k,x,500-j*40,p));
       if(col.length){const top=540-col.length*40;poly('#7d2f2f',x-3,top,x+20,top-18,x+43,top);line('#b85450',2,x+8,top-6,x+32,top-6)}
       const tvk=col.find(k=>k.tv);
-      if(tvk)for(let n=0;n<tvk.max;n++)write(n<tvk.hp?'♥':'♡',(p?860:20)+60-tvk.max*11+n*22+11,270,26);
+      if(tvk)for(let n=0;n<tvk.max;n++)write(n<tvk.hp?'♥':'♡',HX()[p]+60-tvk.max*11+n*22+11,270,26);
     });
   });
-  [0,1].forEach(p=>{
-    const x=cx(p),f=p?-1:1;
+  S.h.forEach((_,p)=>{
+    const x=cx(p),f=p==N-1?-1:1;
     line('#6b4226',9,x-18,540,x,495,x+18,540);line('#8a5a3b',6,x,500,x-24*f,478);box(x-24,534,48,8,'#4a2d18');
     if(!(S.balls.length&&S.turn==p))granny(x,468,p==me?choice<3?choice:-1:0,0,f);
     if(p==me){write('Toi',x,575,20);if(choice==3&&myTurn())cat(x+28*f,478)}
@@ -295,22 +323,23 @@ function draw(){
     for(let i=0;i<10;i++){const a=i*.63,d=t*(o.r+i*7);box(o.x+Math.cos(a)*d,o.y+Math.sin(a)*d+t*t*60,7,5,i%2?'#8a5a3b':'#ddd')}
     c.globalAlpha=1;o.a-=.03;
   });
-  write('Niveau '+(arena()+1)+' : '+LV[arena()][0],500,30,26);
-  write('Toi '+score[me]+' - '+score[1-me]+' Adversaire'+(myTurn()?'   ⏱ '+Math.ceil(S.clock/60):''),500,64,22);
-  write(S.msg||EVENTS[event()],500,96,20);
+  write('Niveau '+(arena()+1)+' : '+LV[arena()][0],W/2,30,26);
+  write(S.h.map((_,p)=>name(p)+' '+score[p]).join('  -  ')+(myTurn()?'   ⏱ '+Math.ceil(S.clock/60):''),W/2,64,22);
+  write(S.msg||EVENTS[event()],W/2,96,20);
   if(S.jam)for(let i=0;i<5;i++)denture(500+Math.sin(S.jam/17+i*2)*430,290+Math.cos(S.jam/11+i*3)*190,40+i*8,8+Math.abs(Math.sin(S.jam/4))*18);
   if(drag&&myTurn()){
     line('#fff8',3,cx(me),470,cx(me)-(drag.x0-drag.x)*.4,470-(drag.y0-drag.y)*.4);
     if(!S.jam){const v=aim();let x=cx(me),y=470,vy=v.vy;for(let i=1;i<=LV[arena()][3]*3;i++){vy+=grav()/1;x+=v.vx;y+=vy;if(i%3==0)disc(x,y,4,'#fff')}}
   }
 }
+const MAX=()=>N>2?19:15;
 function aim(){
   let vx=(drag.x0-drag.x)*.08,vy=(drag.y0-drag.y)*.08;
-  const l=Math.sqrt(vx*vx+vy*vy);if(l>15){vx*=15/l;vy*=15/l}
+  const l=Math.sqrt(vx*vx+vy*vy);if(l>MAX()){vx*=MAX()/l;vy*=MAX()/l}
   if(S.jam){vx+=Math.sin(S.jam/5)*1.5;vy+=Math.cos(S.jam/7)*1.5}
   return{vx,vy};
 }
-const pos=e=>{const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)*1000/r.width,y:(e.clientY-r.top)*600/r.height}};
+const pos=e=>{const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*600/r.height}};
 cv.onpointerdown=e=>{if(!myTurn())return;cv.setPointerCapture(e.pointerId);const p=pos(e);drag={x0:p.x,y0:p.y,...p}};
 cv.onpointermove=e=>{if(drag)Object.assign(drag,pos(e))};
 cv.onpointerup=()=>{
@@ -318,12 +347,12 @@ cv.onpointerup=()=>{
   const v=aim();drag=null;
   if(Math.abs(v.vx)+Math.abs(v.vy)<3)return;
   const s={t:'shot',vx:v.vx,vy:v.vy,m:choice,p:me,n:S.n,T:S.t};
-  conn.send(s);fire(s);S.jam=0;S.last=choice;choice=(choice+1)%4;ui();
+  send(s);fire(s);S.jam=0;S.last=choice;choice=(choice+1)%4;ui();
 };
 cv.onpointercancel=()=>drag=null;
 document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{choice=+b.dataset.m;ui()});
 
-$('teeth').onclick=()=>{S.teeth--;S.used=S.n;conn.send({t:'teeth',n:S.n});ui()};
+$('teeth').onclick=()=>{S.teeth--;S.used=S.n;if(bot)S.bite=S.n;send({t:'teeth',n:S.n});ui()};
 $('full').onclick=()=>{
   const d=document.documentElement;
   if(d.requestFullscreen)d.requestFullscreen().then(()=>screen.orientation.lock('landscape')).catch(()=>{});
@@ -335,40 +364,53 @@ function frame(t){
   while(acc>=16.6){step();acc-=16.6}
   draw();requestAnimationFrame(frame);
 }
-let want=[false,false];
-function rematch(who){want[who]=true;if(want[0]&&want[1]){want=[false,false];const loser=1-S.win;round++;reset(loser)}}
-$('again').onclick=()=>{$('again').disabled=true;conn.send({t:'again'});rematch(me)};
-
-function wire(k){
-  conn=k;
-  conn.on('open',()=>{
-    $('menu').hidden=true;$('game').hidden=false;round=0;score=[0,0];reset();
-    if(!loop){loop=true;requestAnimationFrame(frame)}
-  });
-  conn.on('data',m=>{if(m.t=='shot')queue.push(m);if(m.t=='teeth')S.bite=m.n;if(m.t=='again')rematch(1-me)});
-  conn.on('close',()=>{$('status').textContent='Adversaire déconnecté. Rechargez la page pour rejouer.';S.win=-1});
+let want=new Set();
+function rematch(p){want.add(p);if(want.size>=(bot?1:N)){want.clear();round++;reset((S.win+1)%N)}}
+$('again').onclick=()=>{$('again').disabled=true;send({t:'again',p:me});rematch(me)};
+function begin(){
+  W=N>2?1400:1000;cv.width=W;cv.style.aspectRatio=W+'/600';
+  $('menu').hidden=true;$('game').hidden=false;round=0;score=[0,0,0];reset();
+  if(!loop){loop=true;requestAnimationFrame(t=>{last=t;frame(t)})}
 }
-function start(host){
+const newCode=()=>Array.from({length:4},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ'[Math.random()*24|0]).join('');
+function wire(k,host){
+  conns.push(k);
+  k.on('open',()=>{
+    if(!host)return;
+    $('info').textContent=(conns.filter(x=>x.open).length+1)+'/'+N+' joueurs';
+    if(conns.length==N-1&&conns.every(x=>x.open)){conns.forEach((x,i)=>x.send({t:'go',me:i+1,N}));begin()}
+  });
+  k.on('data',m=>{
+    if(m.t=='go'){me=m.me;N=m.N;begin();return}
+    if(host)conns.forEach(x=>{if(x!==k)x.send(m)});
+    if(m.t=='shot')queue.push(m);if(m.t=='teeth')S.bite=m.n;if(m.t=='again')rematch(m.p);
+  });
+  k.on('close',()=>{if($('game').hidden){conns=conns.filter(x=>x!==k);return}$('status').textContent='Un joueur s’est déconnecté. Rechargez la page.';S.win=-1});
+}
+function start(host,n){
   if(typeof Peer=='undefined'){$('info').textContent='Connexion impossible : recharge la page.';return}
-  me=host?0:1;
-  code=host?Array.from({length:4},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ'[Math.random()*24|0]).join(''):$('joinCode').value.trim().toUpperCase();
+  bot=false;me=0;N=n;
+  code=host?newCode():$('joinCode').value.trim().toUpperCase();
   if(code.length!=4){$('info').textContent='Entre le code à 4 lettres.';return}
-  $('create').disabled=$('join').disabled=true;$('info').textContent='Connexion…';
+  const lock=v=>['solo','create','trio','join'].forEach(i=>$(i).disabled=v);
+  lock(true);$('info').textContent='Connexion…';
   peer=host?new Peer(PREFIX+code):new Peer();
   peer.on('open',()=>{
-    if(host){$('lobby').hidden=false;$('code').textContent=code;$('info').textContent='En attente de l’adversaire. Donne-lui ce code :'}
-    else wire(peer.connect(PREFIX+code,{reliable:true}));
+    if(host){$('lobby').hidden=false;$('code').textContent=code;$('info').textContent='1/'+N+' joueurs. Donne ce code :'}
+    else{wire(peer.connect(PREFIX+code,{reliable:true}),false);$('info').textContent='Connecté, en attente des joueurs…'}
   });
-  if(host)peer.on('connection',k=>{if(conn)k.on('open',()=>k.close());else wire(k)});
+  if(host)peer.on('connection',k=>{if(conns.length>=N-1)k.on('open',()=>k.close());else wire(k,true)});
   peer.on('disconnected',()=>{if(!peer.destroyed)peer.reconnect()});
   peer.on('error',e=>{
-    if(conn&&conn.open)return;
-    peer.destroy();conn=null;$('lobby').hidden=true;$('create').disabled=$('join').disabled=false;
+    if(!$('game').hidden)return;
+    peer.destroy();conns=[];$('lobby').hidden=true;lock(false);
     $('info').textContent=e.type=='peer-unavailable'?'Aucune partie avec ce code.':'La connexion a échoué. Réessaie, ou change de réseau.';
   });
 }
-$('create').onclick=()=>start(true);
-$('join').onclick=()=>start(false);
+$('solo').onclick=()=>{bot=true;me=0;N=2;conns=[];code=newCode();begin()};
+$('create').onclick=()=>start(true,2);
+$('trio').onclick=()=>start(true,3);
+$('join').onclick=()=>start(false,2);
 $('share').onclick=()=>{
   const url=location.origin+location.pathname+'?code='+code;
   if(navigator.share)navigator.share({title:'Catapulte à Mamies',url}).catch(()=>{});
