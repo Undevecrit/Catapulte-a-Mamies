@@ -41,6 +41,7 @@ canvas{width:100%;max-height:68dvh;aspect-ratio:4/3;touch-action:none;border-rad
     <button data-m="1">🧶 Tricoteuse</button>
     <button data-m="2">🚀 Turbo</button>
   </div>
+  <p id="desc" style="padding:10px 8px 0"></p>
   <button id="again" hidden>Revanche</button>
 </section>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
@@ -48,7 +49,8 @@ canvas{width:100%;max-height:68dvh;aspect-ratio:4/3;touch-action:none;border-rad
 const $=id=>document.getElementById(id), cv=document.querySelector('canvas'), c=cv.getContext('2d');
 const PREFIX='catamamies-', G=.25;
 // r : rayon d'impact, d : dégâts
-const TYPES=[{e:'👜',r:62,d:1},{e:'🧶',r:38,d:1},{e:'🚀',r:36,d:2}];
+const TYPES=[{e:'👜',r:62,d:1},{e:'🧶',r:38,d:1},{e:'🚀'}];
+const DESC=['👜 Grosse explosion qui abîme tout autour','🧶 Se divise en trois pelotes en haut de sa course','🚀 Fonce à travers la maison et pulvérise 3 blocs, sans subir le vent'];
 let peer,conn,me=0,code='',S,drag=null,choice=0,queue=[];
 
 function reset(){
@@ -62,9 +64,10 @@ function ui(){
   $('status').textContent=S.win!==null?(S.win==me?'Victoire ! Leur télé est en miettes 🎉':'Défaite… adieu ton feuilleton 😭')
    :(S.turn==me?'À toi : glisse en arrière puis lâche':'L’adversaire vise…')+' | Vent '+(wind()<0?'⬅️ ':'➡️ ')+Math.abs(wind());
   document.querySelectorAll('[data-m]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m==choice));
+  $('desc').textContent=DESC[choice];
 }
 function fire(s){
-  S.balls=[{x:s.p?590:210,y:470,vx:s.vx,vy:s.vy,m:s.m,w:wind()*.006,split:false}];
+  S.balls=[{x:s.p?590:210,y:470,vx:s.vx,vy:s.vy,m:s.m,w:wind()*.006,split:false,pierce:3,seen:[]}];
 }
 function boom(b){
   const t=TYPES[b.m];
@@ -73,9 +76,18 @@ function boom(b){
     const dx=(p?660:20)+i*40+20-b.x, dy=540-j*40-20-b.y;
     if(dx*dx+dy*dy<t.r*t.r)k.hp-=t.d;
   })));
-  S.h=S.h.map(h=>h.map(col=>{
-    if(col.some(k=>k.tv&&k.hp<=0))h.lost=true;
-    return col.filter(k=>k.hp>0);
+  collapse();
+}
+function collapse(){
+  S.h=S.h.map(h=>h.map(col=>col.filter(k=>k.hp>0)));
+}
+// la mamie turbo traverse les blocs ; la télé ne perd qu'un point par passage
+function drill(b){
+  S.h.forEach((h,p)=>h.forEach((col,i)=>{
+    const x=(p?660:20)+i*40, j=Math.floor((540-b.y)/40), k=col[j];
+    if(!k||k.hp<=0||b.x<=x||b.x>=x+40||b.seen.includes(k)||!b.pierce)return;
+    b.seen.push(k);b.pierce--;k.hp-=k.tv?1:2;
+    S.booms.push({x:b.x,y:b.y,r:26,a:1});
   }));
 }
 function step(){
@@ -86,6 +98,11 @@ function step(){
     if(b.m==1&&!b.split&&b.vy>=0){
       [-1.3,0,1.3].forEach(d=>next.push({...b,vx:b.vx+d,split:true}));continue;
     }
+    if(b.m==2){
+      drill(b);
+      if(b.pierce&&b.y<540&&b.x>-60&&b.x<860)next.push(b);
+      continue;
+    }
     const hit=S.h.some((h,p)=>h.some((col,i)=>{
       const x=(p?660:20)+i*40;
       return b.x>x&&b.x<x+40&&b.y>540-col.length*40&&b.y<540;
@@ -95,6 +112,7 @@ function step(){
   }
   S.balls=next;
   if(!next.length){
+    collapse();
     // télé détruite = colonne centrale sans télé
     const dead=S.h.map(h=>!h[1].some(k=>k.tv));
     if(dead[0]||dead[1])S.win=dead[1-S.turn]?S.turn:1-S.turn;
@@ -116,7 +134,7 @@ function draw(){
     c.fillStyle='#6b4226';c.fillRect(x-5,490,10,50);
     emoji('👵',x,472,36);emoji(p==me?'Toi':'',x,565,22);
   });
-  S.balls.forEach(b=>{emoji(b.split?'🧶':'👵',b.x,b.y,34);if(b.m!=1)emoji(TYPES[b.m].e,b.x,b.y+24,22)});
+  S.balls.forEach(b=>{if(b.m==2)emoji('🔥',b.x-b.vx*3,b.y-b.vy*3,26);emoji(b.split?'🧶':'👵',b.x,b.y,34);if(b.m!=1)emoji(TYPES[b.m].e,b.x,b.y+24,22)});
   S.booms=S.booms.filter(o=>o.a>0);
   S.booms.forEach(o=>{c.globalAlpha=o.a;emoji('💥',o.x,o.y,o.r*1.6);c.globalAlpha=1;o.a-=.04});
   if(drag&&myTurn()){
