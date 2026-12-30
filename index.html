@@ -148,7 +148,7 @@ h1{-webkit-text-stroke:7px #FFFDF9;paint-order:stroke fill;text-shadow:0 5px 0 #
 </head>
 <body>
 <section id="menu">
-  <div id="top"><b id="wallet"></b><span>V0.17.6</span></div>
+  <div id="top"><b id="wallet"></b><span>V0.17.7</span></div>
   <div id="xp"><i id="xpbar"></i><span id="rank"></span></div>
   <div id="stageHome"><h1>Catapulte <br>à Mamies</h1><canvas id="hero" width="900" height="600"></canvas></div>
   <nav>
@@ -453,11 +453,16 @@ function solid(f,...p){
   c.strokeStyle=ink;c.lineWidth=1.2;c.stroke();
 }
 const limb=(f,w,...p)=>{line(ink,w+2,...p);line(f,w,...p);line('#ffffff55',w/4,...p)};
-function wheel(x,y,r,rot,tint){
-  c.lineWidth=4;c.strokeStyle=ink;c.beginPath();c.arc(x,y,r,0,7);c.stroke();
-  c.lineWidth=1.5;c.strokeStyle='#cfd6e4';c.beginPath();c.arc(x,y,r-3,0,7);c.stroke();
-  for(let i=0;i<5;i++){const a=rot+i*.628,dx=Math.cos(a)*(r-3),dy=Math.sin(a)*(r-3);line('#aab3c5',.8,x-dx,y-dy,x+dx,y+dy)}
-  orb(x,y,3,tint);
+// fauteuil roulant d’après le modèle dessiné dans Canva
+function chair(rot,tint){
+  const tube=p=>{line('#000',4.5,...p)},dedans=p=>{line('#5d6173',2.9,...p)},reflet=p=>{line('#acb3c4',.9,...p)};
+  const cadre=[[-13.6,-6.6,-11.7,11],[-11.7,11,9,11],[9,11,14.7,21]];
+  cadre.forEach(tube);cadre.forEach(dedans);cadre.forEach(reflet);
+  const rond=(x,y,r,f)=>disc(x,y,r,f),anneau=(x,y,r,l,f)=>{c.strokeStyle=f;c.lineWidth=l;c.beginPath();c.arc(x,y,r,0,7);c.stroke()};
+  for(let i=0;i<6;i++){const q=rot+i*.524,dx=Math.cos(q)*8.6,dy=Math.sin(q)*8.6;line('#abb2c1',.85,-6-dx,14-dy,-6+dx,14+dy)}
+  anneau(-6,14,8.8,1.6,'#abb2c1');anneau(-6,14,11,3,'#27162f');
+  rond(-6,14,2.7,'#000');rond(-6,14,1.9,tint);rond(-6.5,13.5,.65,'#ffffff44');
+  rond(14.7,21,4.5,'#000');rond(14.7,21,2.4,tint);rond(14,20.3,.8,'#ffffff44');
 }
 // nom, prix, robe, cheveux
 const SKINS=[['Classique',0,'#8a4bb0','#dfe0ea'],['Bonbon',100,'#ff5c9a','#ffb3d9'],['Ninja',250,'#2b2d3c','#2b2d3c'],['Motarde',400,'#33343c','#e8e8ee'],['Reine',700,'#c22a3a','#f4f0e0'],['Disco',1200,'#f0b400','#5a2d1a'],['Diamant',0,'#2fc9d8','#e8fbff',5]];
@@ -473,8 +478,8 @@ function granny(x,y,m,rot=0,f=1,k=0,z=1.2){
   if(k==4){solid('#7a1030',-8,-12,-30,18,-4,14);for(let i=0;i<5;i++)orb(-29+i*6,18-i,3.2,'#fff')}
   if(k==6){[[-30,-30],[-37,-13],[-32,4]].forEach(([x,y],i)=>{solid(['#c9b8ff','#8ff0ff','#ffc2ee'][i],-6,-6,x,y-6,x+4,y+6);line('#fff',1,-6,-6,x,y-6)});spark(-34,-34,2)}
   if(k==2){limb('#d8dde8',2,-20,-34,8,6);limb('#7a1030',3,-24,-39,-19,-33)}
-  limb('#5b6275',3,-15,-8,-13,11,11,11,17,20);
-  wheel(-6,14,12,rot,TH[k][2]);wheel(17,21,4,rot*2,TH[k][2]);
+  chair(rot,TH[k][2]);
+  
   solid(robe,-9,-11,4,-11,15,9,-13,10);
   if(k==0)[[-4,-3],[3,2],[-7,5],[8,6]].forEach(p=>disc(p[0],p[1],1.4,'#ffd966'));
   if(k==1){orb(-2,-9,3,'#fff');poly('#fff',-13,8,15,7,15,10,-13,11)}
