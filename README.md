@@ -1,7 +1,7 @@
 # Catapulte à Mamies
 
 Jeu mobile humoristique en paysage : chacun catapulte des mamies en fauteuil roulant pour casser la télé de la maison adverse.
-**Version actuelle : V0.18.8**
+**Version actuelle : V0.18.9**
 
 ## Règles de travail avec Hugo
 
@@ -123,9 +123,11 @@ Si les indices des tenues changent, **migrer les achats** et augmenter `v`.
 
 ## Shop payant
 
-- Shop séparé de la Garde-robe. Illustrations vectorielles originales et prix prévus en euros.
-- MéméPass+ à 2,99 € pour la saison, Cadre Prestige à 1,49 €, Sillage étoilé à 1,99 €, Pack Prestige à 2,99 €.
-- Les boutons d’achat sont désactivés. Aucun paiement n’est collecté. La validation de paiement devra être intégrée avant toute ouverture des ventes.
-- Les équipements cosmétiques acquis pourront être activés ou désactivés dans le Shop. Les effets sont visuels et ne changent pas les règles.
-- Le palier 100 gratuit contient une boîte Légendaire. Le palier 100 premium affiche une boîte Mythique, de rareté supérieure. Les deux restent indisponibles.
-- Les droits du pass et les équipements sont enregistrés localement. Un service sécurisé de validation et de sauvegarde serait nécessaire pour commercialiser ces produits.
+- MéméPass+ à 2,99 €. Cadre Prestige et Sillage étoilé à 0,49 € chacun, Pack Prestige à 0,79 €.
+- Le sillage est une traînée d’étoiles purement décorative.
+- Packs prévus de pièces et de Gems, avec quantités et prix affichés dans le Shop.
+- Caisses communes, rares, épiques, légendaires et mythiques à contenu fixe affiché avant achat.
+- Une caisse surprise gratuite est gagnée toutes les 1 000 XP de partie. Son contenu possible et ses chances sont affichés. Elle ne s’achète pas.
+- Les boutons d’achat restent désactivés. Aucun paiement n’est collecté. La validation sécurisée des achats devra être intégrée avant toute vente.
+- Les droits, les équipements et les caisses gratuites sont enregistrés localement. Les effets Prestige sont visuels.
+- Au palier 100, les boîtes Légendaire et Mythique du pass restent indisponibles.
