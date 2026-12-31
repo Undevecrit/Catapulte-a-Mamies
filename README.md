@@ -1,7 +1,7 @@
 # Catapulte à Mamies
 
 Jeu mobile humoristique en paysage : chacun catapulte des mamies en fauteuil roulant pour casser la télé de la maison adverse.
-**Version actuelle : V0.18.5**
+**Version actuelle : V0.18.6**
 
 ## Règles de travail avec Hugo
 
@@ -43,6 +43,8 @@ Les images fournies (pièce, gem, boutique, amis) sont intégrées en base64.
 `EX` contient encore d’anciennes fonctions de dessin d’objets (indices 6 et 7) devenues inutiles : les objets viennent de `ARME` et `JET`. Son dernier élément (indice 8, la coiffe) sert toujours.
 
 ## Jeu
+
+L’interface de partie regroupe le niveau, le chrono et l’état du tour dans le panneau latéral. Les objets sélectionnés et les cœurs des téléviseurs sont mis en évidence.
 
 - Modes : contre le robot (4 forces), duo, trio. Code de partie à 4 lettres.
 - 10 niveaux, chrono de 12 s (20 s en trio).
