@@ -147,11 +147,13 @@ h1{-webkit-text-stroke:7px #FFFDF9;paint-order:stroke fill;text-shadow:0 5px 0 #
 #compte{font:26px Chewy,cursive;background:#3d2352;color:#ffd966;border:3px solid #E8A838;border-radius:30px;padding:5px 18px;margin-top:14px;font-variant-numeric:tabular-nums;white-space:nowrap}
 #fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:2;box-shadow:none}
 @media (orientation:landscape){#compte{font-size:18px;padding:2px 12px;margin-top:4px}#menu.fete #hero{height:calc(100dvh - 165px)}}
+#shop .offre{margin:4px 6px 0;font-size:11px;line-height:1.3;color:#B8332A}
+#shop .offre b{display:block}
 </style>
 </head>
 <body>
 <section id="menu">
-  <div id="top"><b id="wallet"></b><span>V0.18.2</span></div>
+  <div id="top"><b id="wallet"></b><span>V0.18.3</span></div>
   <div id="xp"><i id="xpbar"></i><span id="rank"></span></div>
   <div id="stageHome"><h1>Catapulte <br>à Mamies</h1><p id="compte" hidden></p><canvas id="hero" width="900" height="600"></canvas></div>
   <nav>
@@ -893,19 +895,36 @@ function start(host,n){
     $('info').textContent=e.type=='peer-unavailable'?'Aucune partie avec ce code.':'La connexion a échoué. Réessaie, ou change de réseau.';
   });
 }
+// offre du Nouvel An (tenue 1er Janvier) : 500 pièces du 1er janvier 2027 à 00h00, retirée de la vente le 4 à 00h10
+const OFFRE={i:16,prix:500,debut:new Date(2027,0,1),fin:new Date(2027,0,4,0,10)};
+const phase=()=>{const t=Date.now();return t<OFFRE.debut?0:t<OFFRE.fin?1:2};
+const prixDe=i=>i==OFFRE.i&&phase()==1?OFFRE.prix:PRIX[i];
+const retiree=i=>i==OFFRE.i&&phase()==2&&!owned.includes(i);
+function reste(){
+  const m=Math.ceil((OFFRE.fin-Date.now())/60000);
+  return m>=1440?Math.floor(m/1440)+' j '+Math.floor(m%1440/60)+' h':m>=60?Math.floor(m/60)+' h '+m%60+' min':m+' min';
+}
 function shop(){
-  const rang=i=>(GEM[i]?1e5+GEM[i]*1e3:PRIX[i])+(i==6?1e5:0);
-  $('shop').replaceChildren(...SKINS.map((_,i)=>i).sort((a,b)=>rang(a)-rang(b)).map(i=>{
+  const rang=i=>(GEM[i]?1e5+GEM[i]*1e3:prixDe(i))+(i==6?1e5:0);
+  document.querySelector('[data-open=pShop] small').textContent=SKINS.filter((_,i)=>!retiree(i)).length+' tenues';
+  $('shop').replaceChildren(...SKINS.map((_,i)=>i).filter(i=>!retiree(i)).sort((a,b)=>rang(a)-rang(b)).map(i=>{
     const k=SKINS[i],[nom,teinte]=rarete(i);
     const b=document.createElement('button'),v=document.createElement('canvas'),has=owned.includes(i);
     v.width=v.height=220;c=v.getContext('2d');granny(96,150,0,.4,1,i,2.6);c.save();c.translate(178,172);c.scale(1.5,1.5);cat(0,0,i);c.restore();yarn(188,62,i,17);c=ctx;
-    b.append(v,k[0],document.createElement('br'),...(worn==i?['✅ Portée']:has?['Porter']:k[4]?[ico('💎','Gems'),' '+k[4]]:[ico('🪙','Pièces'),' '+k[1]]));
+    b.append(v,k[0],document.createElement('br'),...(worn==i?['✅ Portée']:has?['Porter']:k[4]?[ico('💎','Gems'),' '+k[4]]:[ico('🪙','Pièces'),' '+prixDe(i)]));
     const t=document.createElement('div');t.textContent=nom;t.style.cssText='color:#fff;border-radius:8px;margin:4px 10px 0;font-size:11px;background:'+teinte;
     b.append(t);b.style.border='3px solid '+teinte;
+    if(i==OFFRE.i&&!has){
+      const o=document.createElement('div');o.className='offre';
+      o.textContent=phase()?'⏳ Disparaît le 4 janvier à 00h10':'🎆 500 pièces à minuit, jusqu’au 4 janvier 00h10';
+      if(phase()){const r=document.createElement('b');r.id='resteOffre';r.textContent='Plus que '+reste();o.append(r)}
+      b.append(o);
+    }
     b.setAttribute('aria-pressed',worn==i);
     b.onclick=()=>{
       if(!has){
-        const g=!!k[4],prix=g?k[4]:k[1],solde=g?gems:coins,u=g?' gems':' pièces';
+        if(retiree(i)){$('shopMsg').textContent='Cette tenue n’est plus en vente.';shop();return}
+        const g=!!k[4],prix=g?k[4]:prixDe(i),solde=g?gems:coins,u=g?' gems':' pièces';
         if(solde<prix){$('shopMsg').textContent='Il te manque '+(prix-solde)+u+' pour '+k[0]+'.';return}
         if(!confirm('Acheter '+k[0]+' pour '+prix+u+' ?'))return;
         if(g)gems-=prix;else coins-=prix;owned.push(i);save();
@@ -930,6 +949,12 @@ function home(){
 }
 document.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{diff=+b.dataset.d;home()});
 home();
+// la boutique se met à jour toute seule à minuit, puis à la fin de l’offre
+let phaseVue=phase();
+setInterval(()=>{
+  if(phase()!=phaseVue){phaseVue=phase();shop()}
+  else if($('resteOffre'))$('resteOffre').textContent='Plus que '+reste();
+},1000);
 const hc=$('hero').getContext('2d');
 function hero(t){
   if($('menu').hidden)return;
