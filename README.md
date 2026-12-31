@@ -1,7 +1,7 @@
 # Catapulte à Mamies
 
 Jeu mobile humoristique en paysage : chacun catapulte des mamies en fauteuil roulant pour casser la télé de la maison adverse.
-**Version actuelle : V0.18.7**
+**Version actuelle : V0.18.8**
 
 ## Règles de travail avec Hugo
 
@@ -120,3 +120,12 @@ Si les indices des tenues changent, **migrer les achats** et augmenter `v`.
 - Trois thèmes et tenues de saison alternent. Une tenue déjà possédée est remplacée par 750 pièces.
 - La route MéméPass+ et la boîte Légendaire du palier 100 sont indisponibles. Aucun paiement n’est intégré. La liste prévue pour la boîte est consultable dans le menu.
 - Les données du pass sont enregistrées localement sous `mamies-pass`. Comme le reste de la sauvegarde, elles dépendent de l’appareil et de son horloge.
+
+## Shop payant
+
+- Shop séparé de la Garde-robe. Illustrations vectorielles originales et prix prévus en euros.
+- MéméPass+ à 2,99 € pour la saison, Cadre Prestige à 1,49 €, Sillage étoilé à 1,99 €, Pack Prestige à 2,99 €.
+- Les boutons d’achat sont désactivés. Aucun paiement n’est collecté. La validation de paiement devra être intégrée avant toute ouverture des ventes.
+- Les équipements cosmétiques acquis pourront être activés ou désactivés dans le Shop. Les effets sont visuels et ne changent pas les règles.
+- Le palier 100 gratuit contient une boîte Légendaire. Le palier 100 premium affiche une boîte Mythique, de rareté supérieure. Les deux restent indisponibles.
+- Les droits du pass et les équipements sont enregistrés localement. Un service sécurisé de validation et de sauvegarde serait nécessaire pour commercialiser ces produits.
