@@ -1,7 +1,7 @@
 # Catapulte à Mamies
 
 Jeu mobile humoristique en paysage : chacun catapulte des mamies en fauteuil roulant pour casser la télé de la maison adverse.
-**Version actuelle : V0.17.9**
+**Version actuelle : V0.18.1**
 
 ## Règles de travail avec Enzo
 
@@ -49,7 +49,7 @@ Les images fournies (pièce, gem, boutique, amis) sont intégrées en base64.
 - Dentier : gêne l’adversaire, 2 par manche.
 - Ballons cadeaux : dentier, réparation ou double tir. 4 % de chances d’obtenir une Gem.
 - Pièces, XP et rang (`1 + floor(sqrt(xp/100))`).
-- 15 tenues, purement esthétiques. Trois s’achètent en Gems (Geek, Chanteuse, Diamant).
+- 19 tenues, purement esthétiques. Trois s’achètent en Gems (Geek, Chanteuse, Diamant).
 
 ## Réseau : ce qu’il ne faut pas casser
 
