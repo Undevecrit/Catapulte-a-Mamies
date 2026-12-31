@@ -1,7 +1,7 @@
 # Catapulte à Mamies
 
 Jeu mobile humoristique en paysage : chacun catapulte des mamies en fauteuil roulant pour casser la télé de la maison adverse.
-**Version actuelle : V0.18.6**
+**Version actuelle : V0.18.7**
 
 ## Règles de travail avec Hugo
 
@@ -111,3 +111,12 @@ Si les indices des tenues changent, **migrer les achats** et augmenter `v`.
 - PeerJS peut échouer sur certains réseaux (alternative envisagée : Firebase, offre gratuite).
 - Les sauvegardes sont locales à chaque appareil et modifiables par le joueur.
 - Les PNG de mamie exportés pour Canva datent de l’ancien dessin.
+
+## MéméPass
+
+- 100 paliers, 100 XP par palier. L’XP gagnée en partie alimente le rang général et le pass à partir de cette version.
+- Saison mensuelle, du 1er au 30, ou du 1er au 28 février. Le 31 et le 29 février des années bissextiles sont réservés à la récupération. La nouvelle saison commence le 1er du mois suivant, à minuit, selon l’heure locale.
+- Les récompenses sont récupérées manuellement. Les pièces et les tenues déjà récupérées sont conservées. Les paliers non récupérés expirent au changement de mois.
+- Trois thèmes et tenues de saison alternent. Une tenue déjà possédée est remplacée par 750 pièces.
+- La route MéméPass+ et la boîte Légendaire du palier 100 sont indisponibles. Aucun paiement n’est intégré. La liste prévue pour la boîte est consultable dans le menu.
+- Les données du pass sont enregistrées localement sous `mamies-pass`. Comme le reste de la sauvegarde, elles dépendent de l’appareil et de son horloge.
