@@ -158,7 +158,7 @@ h1{-webkit-text-stroke:7px #FFFDF9;paint-order:stroke fill;text-shadow:0 5px 0 #
 </head>
 <body>
 <section id="menu">
-  <div id="top"><b id="wallet"></b><span>V0.18.4</span></div>
+  <div id="top"><b id="wallet"></b><span>V0.18.5</span></div>
   <div id="xp"><i id="xpbar"></i><span id="rank"></span></div>
   <div id="stageHome"><h1>Catapulte <br>à Mamies</h1><p id="compte" hidden></p><canvas id="hero" width="900" height="600"></canvas></div>
   <nav>
@@ -266,11 +266,14 @@ function obstacles(){
 function reset(start=0){
   const tv=Math.floor(rnd('tv')*3);
   const hs=[0,1,2].map(i=>Math.max((arena()<2?2:3)+Math.floor(rnd('h'+i)*3),i==tv?3:2));
-  const house=()=>hs.map((n,i)=>Array.from({length:n},(_,j)=>{
+  const house=p=>hs.map((n,i)=>Array.from({length:n},(_,j)=>{
     const isTv=i==tv&&j==0, max=isTv?(N>2?2:arena()>=4?4:3):rnd('br'+i+j)<LV[arena()][4]/(N>2?2:1)?(arena()>2?4:3):2;
-    return{hp:max,max,tv:isTv};
+    // En trio, le centre reçoit un cœur de télé et un point de résistance en plus.
+    const renforcé=N>2&&p==1;
+    const résistance=max+(renforcé?1:0);
+    return{hp:résistance,max:résistance,tv:isTv};
   }));
-  S={gain:0,tvHit:false,t:0,clock:N>2?1200:720,think:90,h:[house(),house().reverse(),house()].slice(0,N),turn:start,n:0,balls:[],win:null,booms:[],teeth:2,used:-1,jam:0,bite:-1,last:-1,double:[false,false,false],bal:null,msg:''};
+  S={gain:0,tvHit:false,t:0,clock:N>2?1200:720,think:90,h:[house(0),house(1).reverse(),house(2)].slice(0,N),turn:start,n:0,balls:[],win:null,booms:[],teeth:2,used:-1,jam:0,bite:-1,last:-1,double:[false,false,false],bal:null,msg:''};
   queue=[];drag=null;$('again').hidden=true;$('again').disabled=false;ui();
 }
 const wind=()=>((code.charCodeAt(0)*7+code.charCodeAt(1)+round*3+S.n*S.n*5+S.n*3)%13)-6;
@@ -443,9 +446,9 @@ function scenery(){
   for(let k=0;k<2;k++){const x=k?820:180,y=90+k*30,ph=(ft/40+k*2)%6;if(ph<2){for(let i=0;i<8;i++){const a=i*.785+ph;line(k?'#ffd24a':'#ff4fa3',2,x+Math.cos(a)*ph*18,y+Math.sin(a)*ph*18,x+Math.cos(a)*(ph*18+8),y+Math.sin(a)*(ph*18+8))}}}
 }
 function block(k,x,y,p){
-  box(x,y,40,40,k.max==4?'#8d929c':k.max==3?'#b5533c':['#b9a4dc','#e8a0a8','#9fcf8a'][p]);
+  box(x,y,40,40,k.max>=4?'#8d929c':k.max==3?'#b5533c':['#b9a4dc','#e8a0a8','#9fcf8a'][p]);
   if(k.max==3)for(let r=0;r<4;r++){line('#e9c9b0',1.5,x,y+r*10,x+40,y+r*10);line('#e9c9b0',1.5,x+(r%2?12:28),y+r*10,x+(r%2?12:28),y+r*10+10)}
-  if(k.max==4)line('#5d616b',2,x,y+19,x+18,y+22,x+22,y,x+18,y+22,x+25,y+40,x+22,y+30,x+40,y+25);
+  if(k.max>=4)line('#5d616b',2,x,y+19,x+18,y+22,x+22,y,x+18,y+22,x+25,y+40,x+22,y+30,x+40,y+25);
   box(x,y,40,3,'#ffffff55');box(x,y,3,40,'#ffffff33');box(x+35,y,5,40,'#00000033');box(x,y+36,40,4,'#00000044');
   if(k.tv){
     box(x+3,y+8,34,28,'#6b4226');box(x+7,y+12,22,20,S.t%20<10?'#9fe7ff':'#c9f4ff');disc(x+33,y+16,2,'#ffc93c');disc(x+33,y+24,2,'#ffc93c');
@@ -453,6 +456,10 @@ function block(k,x,y,p){
   }else if(k.max==2){
     box(x+10,y+9,20,22,'#fff6dc');box(x+12,y+11,16,18,arena()==4?'#ffd966':'#7ec8e3');
     poly('#d95d76',x+12,y+11,x+19,y+11,x+12,y+24);poly('#d95d76',x+28,y+11,x+21,y+11,x+28,y+24);box(x+8,y+31,24,3,'#8a5a3b');
+  }
+  if(N>2&&p==1&&!k.tv){
+    poly('#E8A838',x+28,y+4,x+36,y+7,x+35,y+14,x+28,y+19,x+21,y+14,x+20,y+7);
+    line('#5C3A28',1.5,x+24,y+11,x+27,y+14,x+32,y+9);
   }
   c.strokeStyle='#0004';c.lineWidth=1;c.strokeRect(x,y,40,40);
   if(k.hp<k.max)line('#2a1a1a',2,x+30,y,x+22,y+13,x+29,y+20,x+17,y+32);
@@ -762,6 +769,7 @@ function hud(){
     const vivant=h.some(col=>col.some(k=>k.tv));
     pill(x,y,190,58,['#D95D39','#6B8E4E','#5C3A28'][p],S.win===null&&S.turn==p?'#E8A838':'#FFFDF966');
     write(vivant?'📺':'💀',x+26,y+39,24);write(name(p),x+92,y+37,20);write('★'+score[p],x+164,y+38,22);
+    if(mid)write('Centre · +1 cœur et résistance',W/2,183,16);
   });
   pill(W/2-170,10,340,38,'#5C3A28e6');write('Niveau '+(arena()+1)+' · '+LV[arena()][0],W/2,36,20);
   const w=wind(),cy=76;
@@ -773,7 +781,7 @@ function hud(){
     disc(x,cy-2,26,'#5C3A28e6');c.strokeStyle=left<4?'#B8332A':'#E8A838';c.lineWidth=6;c.beginPath();c.arc(x,cy-2,23,-1.57,-1.57+6.283*left/max);c.stroke();write(Math.ceil(left),x,cy+5,20);
   }
   const msg=S.win!==null?(S.win==me?'🎉 VICTOIRE !':'😭 '+name(S.win)+' gagne'):S.msg||EVENTS[event()];
-  if(msg){c.font='800 20px Nunito,sans-serif';const lg=c.measureText(msg).width+40||360,y=N>2?182:112;pill(W/2-lg/2,y,lg,36,'#5C3A28e6','#E8A838');texteIco(msg,W/2,y+25)}
+  if(msg){c.font='800 20px Nunito,sans-serif';const lg=c.measureText(msg).width+40||360,y=N>2?194:112;pill(W/2-lg/2,y,lg,36,'#5C3A28e6','#E8A838');texteIco(msg,W/2,y+25)}
 }
 function draw(){
   c.save();c.scale(W/1000,1);scenery();c.restore();

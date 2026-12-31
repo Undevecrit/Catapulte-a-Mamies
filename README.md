@@ -1,7 +1,7 @@
 # Catapulte à Mamies
 
 Jeu mobile humoristique en paysage : chacun catapulte des mamies en fauteuil roulant pour casser la télé de la maison adverse.
-**Version actuelle : V0.18.4**
+**Version actuelle : V0.18.5**
 
 ## Règles de travail avec Hugo
 
@@ -48,6 +48,7 @@ Les images fournies (pièce, gem, boutique, amis) sont intégrées en base64.
 - 10 niveaux, chrono de 12 s (20 s en trio).
 - La télé perd au maximum 1 cœur par tour : 3 cœurs (4 dès le niveau 5, 2 en trio).
 - Munitions : sac, petit projectile (se divise en 3), turbo (perce 3 blocs), chat (enlève 2 blocs). Jamais deux fois la même de suite.
+- En trio, la télé du centre a 3 cœurs au lieu de 2. Ses blocs de départ ont aussi 1 point de résistance supplémentaire.
 - Dentier : gêne l’adversaire, 2 par manche.
 - Ballons cadeaux : dentier, réparation ou double tir. 4 % de chances d’obtenir une Gem.
 - Pièces, XP et rang (`1 + floor(sqrt(xp/100))`).
