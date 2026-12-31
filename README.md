@@ -1,7 +1,7 @@
 # Catapulte à Mamies
 
 Jeu mobile humoristique en paysage : chacun catapulte des mamies en fauteuil roulant pour casser la télé de la maison adverse.
-**Version actuelle : V0.18.1**
+**Version actuelle : V0.18.2**
 
 ## Règles de travail avec Enzo
 
@@ -50,6 +50,11 @@ Les images fournies (pièce, gem, boutique, amis) sont intégrées en base64.
 - Ballons cadeaux : dentier, réparation ou double tir. 4 % de chances d’obtenir une Gem.
 - Pièces, XP et rang (`1 + floor(sqrt(xp/100))`).
 - 19 tenues, purement esthétiques. Trois s’achètent en Gems (Geek, Chanteuse, Diamant).
+
+## Saint-Sylvestre
+
+Le 31 décembre et le 1er janvier (heure du téléphone) : compte à rebours, confettis, feux d’artifice et « Bonne année » à minuit.
+Fonctions `fete()`, `annonce()` et le bloc final sur le canvas `#fx`. Purement décoratif : aucun effet sur la physique ni le réseau.
 
 ## Réseau : ce qu’il ne faut pas casser
 

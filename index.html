@@ -144,13 +144,16 @@ h1{-webkit-text-stroke:7px #FFFDF9;paint-order:stroke fill;text-shadow:0 5px 0 #
 #top span{background:#FFFDF9;border-radius:12px;padding:3px 8px}
 .ico{width:1.25em;height:1.25em;object-fit:contain;vertical-align:-.25em}
 #shop img.ico,#wallet img.ico{display:inline-block}
+#compte{font:26px Chewy,cursive;background:#3d2352;color:#ffd966;border:3px solid #E8A838;border-radius:30px;padding:5px 18px;margin-top:14px;font-variant-numeric:tabular-nums;white-space:nowrap}
+#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:2;box-shadow:none}
+@media (orientation:landscape){#compte{font-size:18px;padding:2px 12px;margin-top:4px}#menu.fete #hero{height:calc(100dvh - 165px)}}
 </style>
 </head>
 <body>
 <section id="menu">
-  <div id="top"><b id="wallet"></b><span>V0.18.1</span></div>
+  <div id="top"><b id="wallet"></b><span>V0.18.2</span></div>
   <div id="xp"><i id="xpbar"></i><span id="rank"></span></div>
-  <div id="stageHome"><h1>Catapulte <br>à Mamies</h1><canvas id="hero" width="900" height="600"></canvas></div>
+  <div id="stageHome"><h1>Catapulte <br>à Mamies</h1><p id="compte" hidden></p><canvas id="hero" width="900" height="600"></canvas></div>
   <nav>
     <button data-open="pSolo" class="main"><svg class="play" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="47" fill="#FFF0C4" stroke="#5C3A28" stroke-width="5"/>
 <path d="M8 40h17M6 54h15M11 68h15" stroke="#E8A838" stroke-width="5" stroke-linecap="round"/>
@@ -194,6 +197,7 @@ h1{-webkit-text-stroke:7px #FFFDF9;paint-order:stroke fill;text-shadow:0 5px 0 #
     <div class="row"><button id="full" aria-label="Plein écran">⛶</button><button id="quit">✕ Quitter</button></div>
   </aside>
 </section>
+<canvas id="fx" aria-hidden="true" hidden></canvas>
 <div id="rotate">📱🔄<br>Tourne ton téléphone en paysage</div>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
@@ -737,7 +741,15 @@ function texteIco(t,x,y){
   let g=x-bouts.reduce((a,o)=>a+o.l,0)/2;
   for(const {b,l} of bouts){if(IMG[b]){if(IMG[b].complete)c.drawImage(IMG[b],g+1,y-20,26,26*IMG[b].height/IMG[b].width)}else if(b)write(b,g+l/2,y,20);g+=l}
 }
+// Saint-Sylvestre : actif le 31 décembre et le 1er janvier (heure du téléphone), purement décoratif
+function fete(d=new Date()){
+  const m=d.getMonth(),j=d.getDate();
+  if(m==11&&j==31){const an=d.getFullYear()+1;return{an,reste:Math.max(0,Math.ceil((new Date(an,0,1)-d)/1000))}}
+  return m==0&&j==1?{an:d.getFullYear(),reste:0}:null;
+}
+const annonce=f=>f.reste?'🥂 '+f.an+' dans '+[f.reste/3600,f.reste/60%60,f.reste%60].map(n=>String(Math.floor(n)).padStart(2,'0')).join(':'):'🎉 Bonne année '+f.an+' !';
 function hud(){
+  const f=fete();if(f)write(annonce(f),W/2,578,20);
   S.h.forEach((h,p)=>{
     const mid=N>2&&p==1,x=p==0?12:p==N-1?W-202:W/2-95,y=mid?112:12;
     const vivant=h.some(col=>col.some(k=>k.tv));
@@ -944,6 +956,52 @@ $('share').onclick=()=>{
   else $('info').textContent=url;
 };
 $('joinCode').value=new URLSearchParams(location.search).get('code')||'';
+// confettis, feux d’artifice et décompte final, sur une couche qui laisse passer les touches
+(()=>{
+  const v=$('fx'),x=v.getContext('2d'),calme=matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const COUL=['#ff4fa3','#ffd24a','#4de0ff','#7dffb0','#D95D39','#9b5cff'],hasard=n=>Math.random()*n;
+  const conf=Array.from({length:45},(_,i)=>({x:hasard(1),y:hasard(1),v:.04+hasard(.07),a:hasard(7),f:COUL[i%6]}));
+  let feux=[],avant=null,minuit=-1e9,prochain=0,t0=0;
+  function texte(t,y,taille){
+    x.font=taille+'px Chewy,cursive';x.textAlign='center';x.textBaseline='middle';x.lineJoin='round';
+    x.lineWidth=taille/8;x.strokeStyle='#3d2352';x.strokeText(t,innerWidth/2,y);x.fillStyle='#ffd966';x.fillText(t,innerWidth/2,y);
+  }
+  function tour(t){
+    const f=fete(),menu=!$('menu').hidden;
+    $('compte').hidden=v.hidden=!f;$('menu').classList.toggle('fete',!!f);
+    if(!f){avant=null;setTimeout(()=>requestAnimationFrame(tour),1000);return}
+    requestAnimationFrame(tour);
+    const dt=Math.min(t-t0,50)/1000;t0=t;
+    const dit=annonce(f);if($('compte').textContent!=dit)$('compte').textContent=dit;
+    if(avant>0&&!f.reste){minuit=t;prochain=t}
+    avant=f.reste;
+    const d=devicePixelRatio||1,w=innerWidth,h=innerHeight;
+    if(v.width!=Math.round(w*d)||v.height!=Math.round(h*d)){v.width=Math.round(w*d);v.height=Math.round(h*d)}
+    x.setTransform(d,0,0,d,0,0);x.clearRect(0,0,w,h);
+    const final=t-minuit<60000;
+    if(!calme){
+      if(menu||final)for(const p of conf){
+        p.y=(p.y+p.v*dt*(final?3:1))%1;p.a+=dt*3;
+        x.save();x.translate(p.x*w+Math.sin(p.a)*12,p.y*h);x.rotate(p.a);x.fillStyle=p.f;x.fillRect(-3,-5,6,10);x.restore();
+      }
+      if((menu||final)&&t>prochain){
+        feux.push({x:w*(.12+hasard(.76)),y:h*(.1+hasard(.35)),age:0,f:COUL[Math.floor(hasard(6))]});
+        prochain=t+(final?250:1800);
+      }
+      feux=feux.filter(o=>(o.age+=dt)<1.3);
+      for(const o of feux){
+        const r=Math.min(w,h)*.16*(1-Math.pow(1-o.age/1.3,3));
+        x.globalAlpha=1-o.age/1.3;x.strokeStyle=o.f;x.lineWidth=3.5;x.lineCap='round';
+        for(let i=0;i<14;i++){const a=i*Math.PI/7,c1=Math.cos(a),s1=Math.sin(a),g=o.age*o.age*30;x.beginPath();x.moveTo(o.x+c1*r*.7,o.y+s1*r*.7+g);x.lineTo(o.x+c1*r,o.y+s1*r+g);x.stroke()}
+        x.globalAlpha=1;
+      }
+    }
+    $('compte').style.visibility=(f.reste>0&&f.reste<=10)||t-minuit<9000?'hidden':'';
+    if(f.reste>0&&f.reste<=10)texte(f.reste,h*.4,Math.min(w,h)*.45);
+    if(t-minuit<9000){const taille=Math.min(w/8,h/5,90);texte('Bonne année',h*.36,taille);texte(f.an+' ! 🥂',h*.36+taille*1.2,taille*1.3)}
+  }
+  requestAnimationFrame(tour);
+})();
 </script>
 </body>
 </html>
