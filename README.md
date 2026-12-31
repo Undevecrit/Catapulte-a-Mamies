@@ -1,0 +1,98 @@
+# Catapulte à Mamies
+
+Jeu mobile humoristique en paysage : chacun catapulte des mamies en fauteuil roulant pour casser la télé de la maison adverse.
+**Version actuelle : V0.17.9**
+
+## Règles de travail avec Enzo
+
+- Répondre en français, simplement et brièvement (il lit sur téléphone).
+- Pour un nouveau concept, proposer les idées avant de développer.
+- Après toute modification, lister clairement les fichiers modifiés.
+- Incrémenter le numéro de version affiché sur l’accueil.
+- Il fournit parfois ses propres images (Canva) : les détourer proprement, y compris les vides intérieurs, et les intégrer en `data:` URI.
+- Ne pas affirmer qu’une chose marche sans l’avoir vérifiée. Dire ce qui n’a pas été testé.
+
+## Hébergement
+
+- GitHub Pages, domaine `www.catapulteamamie.kdns.fr` (CNAME vers `undevecrit.github.io`).
+- Un seul fichier à déployer : `index.html`. Ne pas supprimer le fichier `CNAME` du dépôt.
+- « Enforce HTTPS » doit être coché dès que GitHub le permet (le partage de lien en dépend).
+
+## Technique
+
+HTML, CSS et JavaScript sans build. Tout est dessiné dans des `<canvas>`.
+Dépendances externes : PeerJS 1.5.4 (jsDelivr) et Google Fonts (Chewy, Nunito).
+Les images fournies (pièce, gem, boutique, amis) sont intégrées en base64.
+
+### Carte du code (chercher par nom)
+
+| Sujet | Fonctions et constantes |
+|---|---|
+| État d’une manche | `S`, `reset()`, `endTurn()` |
+| Physique et dégâts | `step()`, `fire()`, `boom()`, `drill()`, `hurt()`, `collapse()` |
+| Niveaux et obstacles | `LV`, `obstacles()`, `scenery()`, `EVENTS` |
+| Robot | `robot()` |
+| Réseau | `start()`, `wire()`, `send()`, `begin()` |
+| Mamies | `granny()`, `chair()`, `cat()`, `hat()` |
+| Objets | `ARME` (en main), `JET` (à lancer) |
+| Tenues | `SKINS`, `TH` (couleurs), `AMMO` (noms), `EX`, `PRIX`, `GEM`, `rarete()` |
+| Interface | `ui()`, `hud()`, `icons()`, `home()`, `shop()`, `hero()` |
+
+`EX` contient encore d’anciennes fonctions de dessin d’objets (indices 6 et 7) devenues inutiles : les objets viennent de `ARME` et `JET`. Son dernier élément (indice 8, la coiffe) sert toujours.
+
+## Jeu
+
+- Modes : contre le robot (4 forces), duo, trio. Code de partie à 4 lettres.
+- 10 niveaux, chrono de 12 s (20 s en trio).
+- La télé perd au maximum 1 cœur par tour : 3 cœurs (4 dès le niveau 5, 2 en trio).
+- Munitions : sac, petit projectile (se divise en 3), turbo (perce 3 blocs), chat (enlève 2 blocs). Jamais deux fois la même de suite.
+- Dentier : gêne l’adversaire, 2 par manche.
+- Ballons cadeaux : dentier, réparation ou double tir. 4 % de chances d’obtenir une Gem.
+- Pièces, XP et rang (`1 + floor(sqrt(xp/100))`).
+- 15 tenues, purement esthétiques. Trois s’achètent en Gems (Geek, Chanteuse, Diamant).
+
+## Réseau : ce qu’il ne faut pas casser
+
+- L’hôte est le joueur 0 et relaie les messages : `go`, `shot`, `teeth`, `skin`, `again`.
+- Chaque téléphone **simule lui-même** les tirs. La physique doit rester déterministe.
+- Tout hasard qui change le jeu passe par `rnd()` (graine : code + manche), jamais par `Math.random()`.
+- Les obstacles mobiles dépendent de `S.t`, envoyé avec chaque tir (`T`).
+- Tous les joueurs doivent avoir la même version.
+
+## Sauvegarde (`localStorage`)
+
+`mamies-pieces`, `mamies-profil` (XP, gems, niveaux débloqués), `mamies-boutique` (`owned`, `worn`, `v:2`).
+Si les indices des tenues changent, **migrer les achats** et augmenter `v`.
+
+## Style
+
+```
+--bg-main #FDF6EC   --bg-panel #F3E3CC   --wood-dark #5C3A28
+--accent-primary #D95D39   --accent-secondary #E8A838
+--state-ok #6B8E4E   --state-alert #B8332A
+--ink-main #2D1B12   --ink-on-accent #FFFDF9
+```
+
+- Dessins à plat, contours sombres épais (le fauteuil est la référence, il plaît à Enzo).
+- Accueil : papier peint chaud fixe. Enzo n’a pas aimé le fond animé « montée dans le ciel » ni les voiles grisâtres.
+- Le fichier contient des règles CSS successives qui s’écrasent : **la dernière gagne**.
+
+## Tester avant de livrer
+
+1. Extraire le `<script>` et lancer `node --check`.
+2. Ouvrir le jeu avec Playwright (844×340 et 390×700), relever les erreurs et **regarder les captures**.
+3. Contre le robot, on peut lancer une partie sans réseau ; vérifier aussi le trio avec `N=3; begin()`.
+
+## Pièges déjà rencontrés
+
+- Le canvas du jeu doit être sélectionné par `#stage canvas`, pas `canvas`.
+- Un remplacement global de couleur a déjà abîmé les robes.
+- Modifier `endTurn()` a déjà rattaché un `else` au mauvais `if` (les ballons disparaissaient).
+- Des dégâts `undefined` détruisaient la télé en un coup.
+
+## Limites connues
+
+- Non vérifié par l’IA sur un vrai iPhone ni en vraie partie réseau.
+- PeerJS peut échouer sur certains réseaux (alternative envisagée : Firebase, offre gratuite).
+- Les sauvegardes sont locales à chaque appareil et modifiables par le joueur.
+- Les PNG de mamie exportés pour Canva datent de l’ancien dessin.
