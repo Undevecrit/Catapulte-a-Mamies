@@ -1,7 +1,7 @@
 # Catapulte à Mamies
 
 Jeu mobile humoristique en paysage : chacun catapulte des mamies en fauteuil roulant pour casser la télé de la maison adverse.
-**Version actuelle : V0.18.9**
+**Version actuelle : V0.18.10**
 
 ## Règles de travail avec Hugo
 
@@ -131,3 +131,8 @@ Si les indices des tenues changent, **migrer les achats** et augmenter `v`.
 - Les boutons d’achat restent désactivés. Aucun paiement n’est collecté. La validation sécurisée des achats devra être intégrée avant toute vente.
 - Les droits, les équipements et les caisses gratuites sont enregistrés localement. Les effets Prestige sont visuels.
 - Au palier 100, les boîtes Légendaire et Mythique du pass restent indisponibles.
+
+## Pictogrammes du MéméPass
+
+- Deux pictogrammes vectoriels originaux sont intégrés au menu, aux routes et au Shop. Les fichiers SVG sont aussi fournis séparément.
+- Le ticket avec étoile représente le pass gratuit. Le ticket violet avec gemme représente le MéméPass+.
