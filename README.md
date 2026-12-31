@@ -3,7 +3,7 @@
 Jeu mobile humoristique en paysage : chacun catapulte des mamies en fauteuil roulant pour casser la télé de la maison adverse.
 **Version actuelle : V0.18.3**
 
-## Règles de travail avec Enzo
+## Règles de travail avec Hugo
 
 - Répondre en français, simplement et brièvement (il lit sur téléphone).
 - Pour un nouveau concept, proposer les idées avant de développer.
