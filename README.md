@@ -1,7 +1,7 @@
 # Catapulte à Mamies
 
 Jeu mobile humoristique en paysage : chacun catapulte des mamies en fauteuil roulant pour casser la télé de la maison adverse.
-**Version actuelle : V0.18.3**
+**Version actuelle : V0.18.4**
 
 ## Règles de travail avec Hugo
 
@@ -15,7 +15,9 @@ Jeu mobile humoristique en paysage : chacun catapulte des mamies en fauteuil rou
 ## Hébergement
 
 - GitHub Pages, domaine `www.catapulteamamie.kdns.fr` (CNAME vers `undevecrit.github.io`).
-- Un seul fichier à déployer : `index.html`. Ne pas supprimer le fichier `CNAME` du dépôt.
+- Fichiers à déployer : `index.html`, `manifest.webmanifest` et le dossier `icons/`. Ne pas supprimer le fichier `CNAME` du dépôt.
+- `icons/` : logo rond (favoris, onglet, écran d’accueil du téléphone).
+- `logos/` : `logo-titre.png` (vidéos de promo), `logo-rond.png`, `logo-assise.png` (pas encore utilisé).
 - « Enforce HTTPS » doit être coché dès que GitHub le permet (le partage de lien en dépend).
 
 ## Technique
